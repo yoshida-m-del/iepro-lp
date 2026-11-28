@@ -178,20 +178,11 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
           <p class="err" id="err-tel" hidden></p>
         </div>
         <div class="field">
-          <label class="label" for="email">メールアドレス <span class="opt" id="email-badge">任意</span></label>
+          <label class="label" for="email">メールアドレス <span class="req">必須</span></label>
           <input type="email" id="email" autocomplete="email" inputmode="email" placeholder="例)name@example.com">
-          <p class="hint">ご入力いただくと、受付完了メールをお送りします。資料はメールでお送りできます。</p>
+          <p class="hint">受付完了メールをお送りします。資料はメールでお送りすることがあります。</p>
           <p class="err" id="err-email" hidden></p>
         </div>
-        <fieldset class="field" id="fs-contact">
-          <legend class="label">ご希望の連絡方法 <span class="req">必須</span></legend>
-          <div class="choices three">
-            <div class="choice"><input type="radio" name="contact" id="c-tel" value="電話"><label for="c-tel"><span class="t">電話</span></label></div>
-            <div class="choice"><input type="radio" name="contact" id="c-mail" value="メール"><label for="c-mail"><span class="t">メール</span></label></div>
-            <div class="choice"><input type="radio" name="contact" id="c-any" value="どちらでも"><label for="c-any"><span class="t">どちらでも</span></label></div>
-          </div>
-          <p class="err" id="err-contact" hidden></p>
-        </fieldset>
       </section>
 
       <section class="step" aria-labelledby="h-3">
@@ -262,7 +253,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
 
     <section class="step" id="done" hidden aria-labelledby="h-done" tabindex="-1">
       <h2 id="h-done"><span class="num">✓</span>お問い合わせを受け付けました</h2>
-      <p>ありがとうございます。担当者より、ご希望の方法でご連絡いたします。</p>
+      <p>ありがとうございます。担当者より、お電話またはメールでご連絡いたします。</p>
       <p class="hint" id="done-mail">ご入力のメールアドレスに受付完了メールをお送りしました。届かない場合は迷惑メールフォルダをご確認ください。</p>
     </section>
 
@@ -317,7 +308,6 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
 
   // ===== 入力チェック =====
   function purposes() { return Array.prototype.map.call(document.querySelectorAll('input[name=purpose]:checked'), function (c) { return c.value; }); }
-  function contact() { var r = document.querySelector('input[name=contact]:checked'); return r ? r.value : ''; }
   function setErr(id, msg) {
     var e = $('#err-' + id); e.textContent = msg; e.hidden = !msg;
     var f = e.closest('.field'); if (f) f.classList.toggle('invalid', !!msg);
@@ -325,12 +315,8 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   function clearErr(id) { setErr(id, ''); }
   ['name', 'tel', 'email'].forEach(function (id) { $('#' + id).addEventListener('input', function () { clearErr(id); }); });
   document.querySelectorAll('input[name=purpose]').forEach(function (c) { c.addEventListener('change', function () { clearErr('purpose'); }); });
-  document.querySelectorAll('input[name=contact]').forEach(function (c) { c.addEventListener('change', function () {
-    clearErr('contact'); clearErr('email');
-    var need = contact() === 'メール'; var b = $('#email-badge'); b.className = need ? 'req' : 'opt'; b.textContent = need ? '必須' : '任意';
-  }); });
   $('#consent').addEventListener('change', function () { clearErr('consent'); });
-  var ALL = ['purpose', 'name', 'tel', 'email', 'contact', 'slot-1', 'slot-2', 'consent'];
+  var ALL = ['purpose', 'name', 'tel', 'email', 'slot-1', 'slot-2', 'consent'];
 
   function normTel(s) { return s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[-‐ー－−()（）\s]/g, ''); }
 
@@ -344,9 +330,8 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
     if (!tel) bad('tel', '電話番号を入力してください。');
     else if (!/^0\d{9,10}$/.test(tel)) bad('tel', '電話番号は0から始まる10〜11桁の数字で入力してください。');
     var em = $('#email').value.trim();
-    if (!em && contact() === 'メール') bad('email', 'メールでの連絡をご希望の場合は、メールアドレスを入力してください。');
-    else if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) bad('email', 'メールアドレスの形式を確認してください(例:name@example.com)。');
-    if (!contact()) bad('contact', 'ご希望の連絡方法を選んでください。');
+    if (!em) bad('email', 'メールアドレスを入力してください。');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) bad('email', 'メールアドレスの形式を確認してください(例:name@example.com)。');
     var seen = [];
     [1, 2].forEach(function (i) {
       var d = parseDate($('#date-' + i).value), t = $('#time-' + i).value;
@@ -366,9 +351,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   function rows() {
     var r = [['ご用件', purposes().join('、')]];
     if ($('#prop').value.trim()) r.push(['対象物件', $('#prop').value.trim()]);
-    r.push(['お名前', $('#name').value.trim()], ['電話番号', $('#tel').value.trim()]);
-    if ($('#email').value.trim()) r.push(['メールアドレス', $('#email').value.trim()]);
-    r.push(['ご希望の連絡方法', contact()]);
+    r.push(['お名前', $('#name').value.trim()], ['電話番号', $('#tel').value.trim()], ['メールアドレス', $('#email').value.trim()]);
     if (slotText(1)) r.push(['第1希望', slotText(1)]);
     if (slotText(2)) r.push(['第2希望', slotText(2)]);
     if ($('#memo').value.trim()) r.push(['ご質問・ご要望', $('#memo').value.trim()]);
@@ -401,7 +384,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
     sendBtn.disabled = true; $('#back').disabled = true; sendBtn.textContent = '送信中…'; sendErr('');
     var body = new URLSearchParams({
       purpose: purposes().join('、'), prop: $('#prop').value.trim(), building: bName, room: room, src: src,
-      name: $('#name').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(), contact: contact(),
+      name: $('#name').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(),
       slot1: slotText(1), slot2: slotText(2), memo: $('#memo').value.trim(),
       website: $('#website').value, elapsed: String(Date.now() - loadedAt)
     });
@@ -409,7 +392,6 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (!data.ok) throw new Error(data.error || 'error');
-        $('#done-mail').hidden = !$('#email').value.trim();
         $('#confirm').hidden = true; $('#done').hidden = false; $('#done').focus(); $('#done').scrollIntoView({ block: 'start' });
       })
       .catch(function () {

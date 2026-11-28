@@ -22,9 +22,8 @@ const MAX_PER_10MIN = 20;                       // 10分あたりの受付上限
 const COMPANY = '株式会社Gハウスいえプロ不動産';
 const TEL = '06-6185-1252';
 const HEADERS = ['受付日時', '流入元', 'マンション名', '部屋番号', '対象物件（入力）', 'ご用件', 'お名前', '電話番号', 'メールアドレス',
-  '連絡方法', '第1希望', '第2希望', 'ご質問・ご要望', '対応状況', '担当者', 'メモ'];
+  '第1希望', '第2希望', 'ご質問・ご要望', '対応状況', '担当者', 'メモ'];
 const PURPOSES = ['資料請求', '内覧希望', '売却査定', 'その他のご相談'];
-const CONTACTS = ['電話', 'メール', 'どちらでも'];
 
 // ===== 受付処理 =====
 function doPost(e) {
@@ -46,14 +45,12 @@ function doPost(e) {
     name: clean_(p.name, 50),
     tel: clean_(p.tel, 30),
     email: clean_(p.email, 254),
-    contact: CONTACTS.indexOf(p.contact) >= 0 ? p.contact : '',
     slot1: clean_(p.slot1, 40),
     slot2: clean_(p.slot2, 40),
     memo: clean_(p.memo, 2000),
   };
-  if (!d.purpose || !d.name || !d.tel || !d.contact) return json_({ ok: false, error: 'required' });
-  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return json_({ ok: false, error: 'email' });
-  if (d.contact === 'メール' && !d.email) return json_({ ok: false, error: 'required' });
+  if (!d.purpose || !d.name || !d.tel || !d.email) return json_({ ok: false, error: 'required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return json_({ ok: false, error: 'email' });
   if (!/^[0-9０-９\-－‐ー()（）+＋\s]+$/.test(d.tel)) return json_({ ok: false, error: 'tel' });
   if ((d.memo.match(/https?:\/\//gi) || []).length > 2) return json_({ ok: true });
 
@@ -68,7 +65,7 @@ function doPost(e) {
     cache.put('count', String(n + 1), 600);
     sheet_(ss).appendRow([
       new Date(), safe_(d.src), safe_(d.building), safe_(d.room), safe_(d.prop), d.purpose, safe_(d.name), safe_(d.tel), safe_(d.email),
-      d.contact, d.slot1, d.slot2, safe_(d.memo), '未対応', '', '',
+      d.slot1, d.slot2, safe_(d.memo), '未対応', '', '',
     ]);
   } finally {
     lock.releaseLock();
@@ -81,8 +78,7 @@ function doPost(e) {
     '対象物件　　　：' + target,
     'お名前　　　　：' + d.name + ' 様',
     '電話番号　　　：' + d.tel,
-    'メールアドレス：' + (d.email || '（未入力）'),
-    '連絡方法　　　：' + d.contact,
+    'メールアドレス：' + d.email,
     d.slot1 ? '第1希望　　　 ：' + d.slot1 : '',
     d.slot2 ? '第2希望　　　 ：' + d.slot2 : '',
     'ご質問・ご要望：' + (d.memo || '（なし）'),
@@ -91,7 +87,7 @@ function doPost(e) {
   const sell = purposes.indexOf('売却査定') >= 0;
   MailApp.sendEmail({
     to: NOTIFY_TO,
-    replyTo: d.email || undefined,
+    replyTo: d.email,
     subject: '【棟内チラシ' + (sell ? '・売却査定あり' : '') + '】' + d.purpose + '　' + target + '　' + d.name + ' 様',
     body: [
       '棟内チラシの資料請求フォームからお問い合わせがありました（流入元：' + (d.src || '直接') + '）。',
@@ -100,17 +96,17 @@ function doPost(e) {
       '',
       '---',
       '■対応のお願い',
-      '・ご希望の連絡方法（' + d.contact + '）で、できるだけ当日中にご連絡してください。',
+      '・お電話またはメールで、できるだけ当日中にご連絡してください。',
       '・資料請求の場合は、販売図面・物件資料をお送りしてください。',
       '・スプレッドシートの「対応状況」「担当者」を更新してください。',
       '',
       '記録先：' + ss.getUrl(),
-      d.email ? 'このメールに返信すると、お客様に返信できます。' : '※メールアドレスの入力はありません。お電話でご連絡ください。',
+      'このメールに返信すると、お客様に返信できます。',
     ].join('\n'),
   });
 
-  // --- 自動返信メール（お客様：メールアドレスの入力がある場合のみ） ---
-  if (SEND_AUTO_REPLY && d.email) {
+  // --- 自動返信メール（お客様） ---
+  if (SEND_AUTO_REPLY) {
     MailApp.sendEmail({
       to: d.email,
       name: SENDER_NAME,
@@ -120,7 +116,7 @@ function doPost(e) {
         d.name + ' 様',
         '',
         'このたびは、いえプロ不動産にお問い合わせいただき、ありがとうございます。',
-        '以下の内容で受け付けました。担当者より、ご希望の方法でご連絡いたします。',
+        '以下の内容で受け付けました。担当者より、お電話またはメールでご連絡いたします。',
         '',
         '━━━━━━━━━━━━━━━━',
         detail,
