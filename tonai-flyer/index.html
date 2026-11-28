@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棟内チラシ作成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --main:#2C5468; --accent:#C8641E;
+  --ink:#2B2F33; --sub:#5F6870; --pale:#F2F5F7;
+  --ui-bg:#E9ECEF; --ui-line:#D3D8DD; --ui-panel:#fff; --ui-warn:#FFF4BF; --ui-err:#B23A3A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Noto Sans JP",sans-serif;color:var(--ink);background:var(--ui-bg);font-size:13px}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:1px solid var(--ui-line);background:#fff;color:var(--ink);border-radius:6px;padding:6px 12px}
+button:hover{background:#F4F6F8}
+button.primary{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+button.primary:hover{filter:brightness(1.1)}
+button.small{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font-family:inherit;font-size:13px;border:1px solid var(--ui-line);border-radius:5px;padding:6px 8px;width:100%;color:var(--ink);background:#fff}
+textarea{resize:vertical;min-height:70px;line-height:1.5}
+input.missing,textarea.missing,select.missing{background:var(--ui-warn);border-color:#E0B800}
+label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-weight:500}
+.hint{font-size:12px;color:var(--sub);line-height:1.6}
+
+/* ===== App shell ===== */
+.appbar{height:52px;background:#fff;border-bottom:1px solid var(--ui-line);display:flex;align-items:center;gap:8px;padding:0 14px}
+.appbar h1{font-size:15px;margin:0 12px 0 0;font-weight:900;color:var(--main);white-space:nowrap}
+.appbar .name{font-size:12px;color:var(--sub);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;border:none}
+.chip.ok{background:#E3F1E8;color:#2E6B45}
+.chip.warn{background:#FFF0C2;color:#7A5B00}
+.chip.err{background:#F7DCDC;color:var(--ui-err)}
+.wrap{display:flex;height:calc(100% - 52px)}
+.panel{width:440px;flex-shrink:0;background:var(--ui-panel);border-right:1px solid var(--ui-line);display:flex;flex-direction:column}
+.tabs{display:flex;border-bottom:1px solid var(--ui-line);flex-shrink:0}
+.tabs button{flex:1;border:none;border-radius:0;padding:10px 2px;font-size:12px;color:var(--sub);background:#fff;border-bottom:3px solid transparent;position:relative}
+.tabs button.on{color:var(--main);font-weight:700;border-bottom-color:var(--main)}
+.tabs button .dot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#E0B800}
+.tabs button .dot.err{background:var(--ui-err)}
+.tabbody{flex:1;overflow:auto;padding:16px}
+.sec{display:none}
+.sec.on{display:block}
+.sec h2{font-size:14px;margin:0 0 10px;color:var(--main)}
+.sec h3{font-size:13px;margin:18px 0 8px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}
+.grid2 .full{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:center}
+.drop{border:2px dashed var(--ui-line);border-radius:8px;padding:22px 12px;text-align:center;color:var(--sub);cursor:pointer;background:#FAFBFC}
+.drop.over{border-color:var(--main);background:#EEF4F7}
+.drop strong{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.status{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--pale);font-size:12px;line-height:1.6;display:none}
+.status.show{display:block}
+.status.err{background:#F7DCDC;color:var(--ui-err)}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--main);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pages{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pages img{height:70px;border:2px solid var(--ui-line);border-radius:4px;cursor:pointer}
+.pages img.on{border-color:var(--main)}
+.cropbox{position:relative;margin-top:10px;user-select:none;cursor:crosshair;border:1px solid var(--ui-line);display:none}
+.cropbox.show{display:block}
+.cropbox img{display:block;width:100%}
+.cropbox .rect{position:absolute;border:2px solid var(--accent);background:rgba(200,100,30,.12);pointer-events:none}
+.fpprev{margin-top:10px;display:flex;gap:10px;align-items:flex-start}
+.fpprev .box{width:120px;height:150px;background:var(--pale);border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.fpprev img{max-width:100%;max-height:100%}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.slotsel{border:2px solid var(--ui-line);border-radius:6px;padding:4px;text-align:center;cursor:pointer;font-size:12px;color:var(--sub)}
+.slotsel.on{border-color:var(--main);color:var(--main);font-weight:700}
+.slotsel .th{height:56px;background:var(--pale);border-radius:4px;margin-bottom:4px;background-size:cover;background-position:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumb{position:relative;height:84px;border-radius:6px;background-size:cover;background-position:center;cursor:pointer;border:2px solid transparent}
+.thumb:hover{border-color:var(--main)}
+.thumb .tag{position:absolute;left:4px;top:4px;background:var(--main);color:#fff;font-size:12px;border-radius:4px;padding:0 5px}
+.thumb .del{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;padding:0 6px;font-size:12px}
+.opt{border:1px solid var(--ui-line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.opt:hover{border-color:var(--main);background:#F5F9FB}
+.opt .s{font-size:12px;color:var(--main);font-weight:700}
+.opt .m{font-size:15px;font-weight:900;margin-top:2px}
+.opt .k{font-size:12px;color:var(--sub);margin-top:4px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{padding:8px 10px;border-radius:6px;margin-bottom:6px;line-height:1.55;font-size:12.5px;display:flex;gap:8px;align-items:flex-start}
+.checks li .ic{font-weight:900;flex-shrink:0;width:16px;text-align:center}
+.checks li.err{background:#F7DCDC;color:#7D2020}
+.checks li.warn{background:#FFF4CC;color:#5E4600}
+.checks li.info{background:#E8F0F4;color:#244556}
+.checks li.ok{background:#E3F1E8;color:#2E6B45}
+.checks li button{margin-left:auto;flex-shrink:0}
+.swatches{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:6px;cursor:pointer;border:3px solid #fff;box-shadow:0 0 0 1px var(--ui-line)}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.swatches input[type=color]{width:40px;height:32px;padding:2px}
+
+.stage{flex:1;overflow:auto;position:relative;display:flex;flex-direction:column}
+.stagebar{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:12px;color:var(--sub);flex-shrink:0}
+.stagebar select{width:auto;padding:3px 6px}
+.notice{margin:0 16px 8px;padding:7px 12px;border-radius:6px;font-size:12px;display:none}
+.notice.show{display:block}
+.notice.info{background:#E8F0F4;color:#244556}
+.notice.err{background:#F7DCDC;color:#7D2020}
+.viewport{flex:1;padding:4px 16px 40px;display:flex;justify-content:center}
+.scaler{transform-origin:top left;flex-shrink:0}
+.shadow{box-shadow:0 2px 14px rgba(0,0,0,.18)}
+
+.modal{position:fixed;inset:0;background:rgba(20,28,34,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.modal .card{background:#fff;border-radius:10px;width:620px;max-height:88vh;overflow:auto;padding:20px 22px}
+.modal h2{margin:0 0 14px;font-size:16px;color:var(--main)}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.list{width:100%;border-collapse:collapse}
+.list td,.list th{border-bottom:1px solid var(--ui-line);padding:8px 6px;text-align:left;font-size:12.5px;vertical-align:middle}
+.list th{color:var(--sub);font-weight:500}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2B2F33;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:80vw}
+.toast.show{opacity:1}
+
+/* ===== Flyer (design spec) ===== */
+.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:"Noto Sans JP",sans-serif;color:var(--ink);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page *{box-sizing:border-box}
+.inner{position:absolute;left:40px;right:40px;top:40px;bottom:36px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.blk{flex-shrink:0}
+.page [contenteditable]{outline:none;border-radius:2px;cursor:text}
+.page [contenteditable]:hover{box-shadow:0 0 0 1px rgba(44,84,104,.35)}
+.page [contenteditable]:focus{box-shadow:0 0 0 2px rgba(200,100,30,.6)}
+.page [data-goto]{cursor:pointer}
+.page .ph{color:var(--sub)}
+/* 1 header */
+.hd{height:124px}
+.hd-top{display:flex;justify-content:space-between;align-items:center;gap:12px;height:32px}
+.hd-label{display:inline-block;background:var(--main);color:#fff;font-size:15px;font-weight:700;border-radius:6px;padding:0 14px;height:32px;line-height:32px;white-space:nowrap;overflow:hidden;max-width:560px}
+.hd-aside{font-size:13px;color:var(--sub);white-space:nowrap;flex-shrink:0}
+.hd-sub{margin-top:12px;font-size:21px;font-weight:700;color:var(--main);line-height:30px;height:30px;white-space:nowrap;overflow:hidden}
+.hd-main{margin-top:2px;font-size:38px;font-weight:900;line-height:48px;height:48px;white-space:nowrap;overflow:hidden;letter-spacing:.01em}
+/* 2 photos */
+.photos{display:flex;gap:10px;height:280px}
+.slot{border-radius:6px;overflow:hidden;background:var(--pale);position:relative;flex-shrink:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+.slot.dragover{box-shadow:0 0 0 3px var(--accent) inset}
+.slot-main{width:466px;height:100%}
+.side{width:238px;display:flex;flex-direction:column;gap:10px}
+.side .s1{width:238px}
+.side .r2{display:flex;gap:10px}
+.side .r2 .slot{width:114px}
+/* 3 info */
+.info{height:330px;display:flex;gap:18px}
+.fp{width:196px;flex-shrink:0;display:flex;flex-direction:column;background:var(--pale);border-radius:6px;padding:10px 10px 6px}
+.fp-img{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+.fp-img img{max-width:100%;max-height:100%;display:block}
+.fp-img .empty{color:var(--sub);font-size:12px}
+.fp-cap{font-size:12px;color:var(--sub);text-align:center;margin-top:4px;flex-shrink:0}
+.spec{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.room{font-size:15px;font-weight:700;color:var(--main);line-height:20px;height:20px;white-space:nowrap;overflow:hidden;flex-shrink:0}
+.pricerow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:2px;height:60px;flex-shrink:0}
+.price{color:var(--accent);font-weight:900;white-space:nowrap;line-height:1}
+.price .num{font-size:58px;letter-spacing:-.01em}
+.price .unit{font-size:30px;margin-left:2px}
+.pay{text-align:right;padding-bottom:6px;white-space:nowrap}
+.pay .lb{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--sub);border-radius:3px;padding:0 6px;line-height:18px}
+.pay .v{font-size:15px;font-weight:700;margin-top:4px}
+.pay .v b{font-size:24px;font-weight:900}
+.stbl{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin-top:8px;flex-shrink:0}
+.stbl .c{display:flex;align-items:center;height:30px;border-bottom:1px dotted #9AA3AA;white-space:nowrap;overflow:hidden}
+.stbl .c .l{width:64px;flex-shrink:0;font-size:12px;color:var(--sub)}
+.stbl .c .v{font-size:16px;font-weight:700;overflow:hidden}
+.reno{margin-top:9px;flex-shrink:0}
+.reno-h{font-size:15px;font-weight:700;color:var(--main);line-height:20px}
+.reno ul{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.reno li{font-size:13px;line-height:20px;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.reno li .ck{color:var(--main);font-weight:900;flex-shrink:0;font-size:13px}
+.reno li .tx{overflow:hidden;text-overflow:ellipsis}
+.notes{margin-top:auto;padding-top:4px;font-size:12px;color:var(--sub);line-height:17px;flex-shrink:0}
+.notes p{margin:0}
+/* 4 band */
+.band{height:82px;border:2px solid var(--main);border-radius:8px;display:flex;overflow:hidden}
+.band-l{width:128px;flex-shrink:0;background:var(--main);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.band-l .a{font-size:13px}
+.band-l .b{font-size:22px;font-weight:700}
+.band-c{flex:1;min-width:0;padding:0 18px;display:flex;flex-direction:column;justify-content:center}
+.band-c .sp{font-size:16px;color:var(--sub);line-height:22px;white-space:nowrap;overflow:hidden}
+.band-c .pr{white-space:nowrap;line-height:40px;height:40px;overflow:hidden}
+.band-c .pr .n{font-size:34px;font-weight:900;color:var(--main)}
+.band-c .pr .t{font-size:15px;font-weight:700;margin-left:4px}
+.band-r{flex-shrink:0;padding:0 20px 0 16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;border-left:1px dotted #9AA3AA;margin:14px 0}
+.band-r .a{font-size:16px;font-weight:700;line-height:24px;white-space:nowrap}
+.band-r .b{font-size:14px;line-height:22px;white-space:nowrap;color:var(--ink)}
+/* 5 footer */
+.ft{margin-top:auto;border-top:2px solid var(--main);padding-top:12px;display:flex;gap:16px}
+.ft-l{flex:1;min-width:0}
+.co{display:flex;align-items:center;gap:10px;height:34px;white-space:nowrap;overflow:hidden}
+.co img{max-height:34px;max-width:120px;display:block}
+.co .nm{font-size:17px;font-weight:700}
+.co .nm{flex-shrink:0}
+.co .ad{font-size:12px;color:var(--ink);white-space:normal;line-height:16px;max-height:32px;overflow:hidden}
+.tel{display:flex;align-items:center;gap:10px;margin-top:4px;height:46px}
+.tel .lb{font-size:13px;font-weight:700;color:#fff;background:var(--main);border-radius:4px;padding:2px 8px;white-space:nowrap}
+.tel .no{font-size:34px;font-weight:900;color:var(--main);white-space:nowrap;line-height:1;letter-spacing:.01em}
+.tel .fax{font-size:13px;color:var(--sub);white-space:nowrap;align-self:flex-end;padding-bottom:4px}
+.legal{margin-top:6px;font-size:12px;color:var(--sub);line-height:17px}
+.ft-r{width:110px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.qr{width:96px;height:96px;display:flex;align-items:center;justify-content:center}
+.qr img{width:96px;height:96px;image-rendering:pixelated;display:block}
+.qr .empty{width:96px;height:96px;border:1px dashed var(--sub);color:var(--sub);font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.ft-r .cap{font-size:12px;color:var(--ink);margin-top:4px;white-space:nowrap;font-weight:500}
+
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff;height:auto}
+  body > *:not(#printArea){display:none !important}
+  #printArea{display:block !important}
+  #printArea .page{width:210mm;height:296.8mm}
+  #printArea .page [contenteditable]{box-shadow:none !important}
+}
+#printArea{display:none}
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <h1>棟内チラシ作成</h1>
+  <span class="name" id="flyerName"></span>
+  <span class="sp"></span>
+  <button class="chip ok" id="checkChip" title="チェック結果を表示">チェック OK</button>
+  <button id="btnNew">新規</button>
+  <button id="btnList">保存一覧</button>
+  <button id="btnDup">複製</button>
+  <button id="btnSettings">会社設定</button>
+  <button id="btnPrint">印刷</button>
+  <button class="primary" id="btnPdf">PDF保存</button>
+</div>
+
+<div class="wrap">
+  <aside class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="t1" class="on">①図面</button>
+      <button data-tab="t2">②物件</button>
+      <button data-tab="t3">③写真</button>
+      <button data-tab="t4">④事例・支払</button>
+      <button data-tab="t5">⑤コピー</button>
+      <button data-tab="t6">⑥チェック</button>
+    </nav>
+    <div class="tabbody">
+
+      <!-- ① 図面 -->
+      <section class="sec on" id="t1">
+        <h2>販売図面の読み取り</h2>
+        <div class="drop" id="dropZu"><strong>販売図面をドロップ</strong>PDF / JPG / PNG(クリックで選択)</div>
+        <input type="file" id="fileZu" accept="application/pdf,image/*" hidden>
+        <div class="status" id="zuStatus"></div>
+        <div class="pages" id="zuPages"></div>
+        <h3>間取り図</h3>
+        <p class="hint">AIが図面から間取り図の範囲を切り出します。ずれている場合は、下の図面上をドラッグして範囲を選び直すか、画像を直接アップロードしてください。</p>
+        <div class="cropbox" id="cropBox"><img id="cropImg" alt=""><div class="rect" id="cropRect" hidden></div></div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnCropApply" disabled>選んだ範囲を間取り図にする</button>
+          <button id="btnFpUpload">画像をアップロード</button>
+          <input type="file" id="fileFp" accept="image/*" hidden>
+        </div>
+        <div class="fpprev"><div class="box" id="fpPrev"><span class="hint">未設定</span></div>
+          <div class="hint">チラシの間取り図枠(幅196px)に縦横比を保ったまま収めます。</div></div>
+        <h3>AI読み取りについて</h3>
+        <p class="hint">読み取りにはClaude API を使います。「会社設定」でAPIキーを登録してください。読み取れなかった項目は空欄のまま残し、②物件タブで黄色く表示します。</p>
+      </section>
+
+      <!-- ② 物件 -->
+      <section class="sec" id="t2">
+        <h2>物件情報</h2>
+        <p class="hint" style="margin-top:-4px">黄色の欄は未入力です。チラシには <b>[○○.○○]㎡</b> のような仮表示が入ります。</p>
+        <div class="grid2" id="propFields"></div>
+        <h3>リノベーション内容(1行1項目・最大6項目を表示)</h3>
+        <textarea data-bind="reno" data-type="lines" rows="6" placeholder="例)システムキッチン新規交換"></textarea>
+        <label class="f" style="margin-top:8px">小見出し</label>
+        <input data-bind="renoTitle" placeholder="フルリノベーション内容">
+        <h3>取引・広告</h3>
+        <div class="grid2">
+          <div><label class="f">取引態様</label>
+            <select data-bind="torihiki"><option value="">選択してください</option><option>売主</option><option>媒介</option><option>代理</option></select></div>
+          <div><label class="f">広告有効期限</label><input type="date" data-bind="expiry"></div>
+        </div>
+        <div class="row" style="margin-top:14px"><button id="btnSample" class="small">サンプル値を入れる(動作確認用)</button></div>
+      </section>
+
+      <!-- ③ 写真 -->
+      <section class="sec" id="t3">
+        <h2>物件写真</h2>
+        <div class="drop" id="dropPh"><strong>写真をドロップ</strong>複数まとめて追加できます(クリックで選択)</div>
+        <input type="file" id="filePh" accept="image/*" multiple hidden>
+        <h3>配置する枠を選んでから、写真をクリック</h3>
+        <div class="slots" id="slotSel"></div>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="hint" style="margin-top:10px">プレビュー上で写真をドラッグすると枠どうしを入れ替えられます。プレビューの枠に写真ファイルを直接ドロップしても差し替えできます。</p>
+      </section>
+
+      <!-- ④ 成約事例・支払 -->
+      <section class="sec" id="t4">
+        <h2>マンション内成約事例</h2>
+        <div class="grid2">
+          <div><label class="f">間取り</label><input data-bind="seiyaku.layout" placeholder="4LDK"></div>
+          <div><label class="f">専有面積(㎡)</label><input data-bind="seiyaku.area" data-type="num" placeholder="104.24"></div>
+          <div><label class="f">所在階</label><input data-bind="seiyaku.floor" data-type="num" placeholder="3"></div>
+          <div><label class="f">成約価格(万円)</label><input data-bind="seiyaku.price" data-type="num" placeholder="5480"></div>
+          <div><label class="f">右側 見出し</label><input data-bind="band.r1"></div>
+          <div><label class="f">右側 本文</label><input data-bind="band.r2"></div>
+        </div>
+        <h3>月々のお支払い例</h3>
+        <label class="row" style="gap:6px;cursor:pointer;margin-bottom:10px"><input type="checkbox" data-bind="pay.show" data-type="bool" style="width:auto"> チラシに表示する</label>
+        <div class="grid2" id="payFields">
+          <div><label class="f">借入額(万円)*</label><input data-bind="pay.loan" data-type="num"></div>
+          <div><label class="f">頭金(万円)*</label><input data-bind="pay.down" data-type="num"></div>
+          <div><label class="f">金利(年%)*</label><input data-bind="pay.rate" data-type="num"></div>
+          <div><label class="f">金利タイプ</label><select data-bind="pay.rateType"><option>変動金利</option><option>固定金利</option></select></div>
+          <div><label class="f">返済期間(年)*</label><input data-bind="pay.years" data-type="num"></div>
+          <div><label class="f">月々の金額(万円)*</label><input data-bind="pay.monthly" data-type="num"></div>
+          <div class="full row"><button id="btnCalc" class="small">借入条件から月々の金額を計算(元利均等・ボーナスなし)</button></div>
+        </div>
+        <p class="hint">表示する場合は*の項目が必須です。条件の注記はチラシ下部に自動で入ります。</p>
+      </section>
+
+      <!-- ⑤ コピー -->
+      <section class="sec" id="t5">
+        <h2>キャッチコピー</h2>
+        <div class="grid2">
+          <div class="full"><label class="f">ヘッダーラベル(空欄なら「マンション名+にお住まいの皆さまへ」)</label><input data-bind="copy.label"></div>
+          <div class="full"><label class="f">右上の補足</label><input data-bind="copy.aside"></div>
+          <div class="full"><label class="f">サブコピー</label><input data-bind="copy.sub"></div>
+          <div class="full"><label class="f">メインコピー</label><input data-bind="copy.main"></div>
+        </div>
+        <h3>コピー案(クリックで反映)</h3>
+        <div class="row"><button id="btnGenCopy" class="small">物件情報から3案を作る</button><button id="btnGenCopyAI" class="small">AIで3案を作る</button></div>
+        <div id="copyOpts" style="margin-top:10px"></div>
+      </section>
+
+      <!-- ⑥ チェック -->
+      <section class="sec" id="t6">
+        <h2>表示ルール・レイアウトのチェック</h2>
+        <ul class="checks" id="checkList"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="stagebar">プレビュー(A4縦 794×1123px)— 文字をクリックすると直接修正できます
+      <span style="flex:1"></span>表示倍率
+      <select id="zoom"><option value="fit">画面に合わせる</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+    </div>
+    <div class="notice" id="layoutNotice"></div>
+    <div class="viewport" id="viewport"><div id="scalerBox"><div class="scaler" id="scaler"><div class="shadow" id="pageHost"></div></div></div></div>
+  </main>
+</div>
+
+<div id="printArea"></div>
+
+<!-- Settings modal -->
+<div class="modal" id="mSettings"><div class="card">
+  <h2>会社設定(一度登録すれば毎回自動で入ります)</h2>
+  <div class="grid2">
+    <div class="full"><label class="f">会社名</label><input data-set="company"></div>
+    <div class="full"><label class="f">住所</label><input data-set="address"></div>
+    <div><label class="f">電話番号</label><input data-set="tel" placeholder="03-0000-0000"></div>
+    <div><label class="f">FAX番号</label><input data-set="fax" placeholder="06-0000-0000"></div>
+    <div class="full"><label class="f">宅地建物取引業者免許番号</label><input data-set="license" placeholder="国土交通大臣(1)第00000号"></div>
+    <div class="full"><label class="f">資料請求フォームのURL(QRコードを自動生成。マンション名・部屋番号を自動で付けます)</label><input data-set="qrUrl" placeholder="https://"></div>
+    <div class="full"><label class="f">ロゴ画像</label>
+      <div class="row"><div id="logoPrev" style="width:120px;height:40px;background:var(--pale);border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden"></div>
+      <button class="small" id="btnLogo">画像を選択</button><button class="small" id="btnLogoDel">削除</button><input type="file" id="fileLogo" accept="image/*" hidden></div></div>
+    <div class="full"><label class="f">メインカラー</label><div class="swatches" id="swMain"></div></div>
+    <div class="full"><label class="f">アクセントカラー(販売価格のみに使用)</label><div class="swatches" id="swAccent"></div></div>
+  </div>
+  <h3 style="font-size:13px;margin:18px 0 8px">AI(Claude API)</h3>
+  <div class="grid2">
+    <div class="full"><label class="f">APIキー(このブラウザ内にのみ保存されます)</label><input data-set="apiKey" type="password" placeholder="sk-ant-..."></div>
+    <div class="full"><label class="f">モデル</label><select data-set="model">
+      <option value="claude-opus-5-5">Claude Opus 5.5(高精度・標準)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5(速い・低コスト)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5(最安・簡易)</option></select></div>
+  </div>
+  <p class="hint">APIキーはブラウザから直接 Anthropic に送信されます。共用パソコンでは使用後に削除してください。</p>
+  <div class="foot"><button class="primary" data-close>閉じる</button></div>
+</div></div>
+
+<!-- List modal -->
+<div class="modal" id="mList"><div class="card" style="width:760px">
+  <h2>保存したチラシ</h2>
+  <table class="list"><thead><tr><th>マンション / 部屋</th><th>価格</th><th>更新日時</th><th></th></tr></thead><tbody id="listBody"></tbody></table>
+  <p class="hint">「同じマンションで新規」は、マンション名・築年月・総戸数・成約事例・コピー・取引条件を引き継ぎ、部屋の情報と写真を空にして新しいチラシを作ります。</p>
+  <div class="foot"><button data-close>閉じる</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isBlank = v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+const clone = o => JSON.parse(JSON.stringify(o));
+function getPath(o, p){ return p.split('.').reduce((a, k) => a == null ? undefined : a[k], o); }
+function setPath(o, p, v){ const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null) a[k] = {}; a = a[k]; }); a[ks[ks.length-1]] = v; }
+function parseNum(s){
+  if (typeof s === 'number') return s;
+  s = String(s ?? '').trim().replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，円¥万㎡帖階戸%年\s]/g, '');
+  if (s.includes('億')){ const [a, b] = s.split('億'); return (parseFloat(a)||0) * 10000 + (parseFloat(b)||0); }
+  if (s === '') return null;
+  const n = parseFloat(s); return isNaN(n) ? null : n;
+}
+const fmt = (n, d = 0) => Number(n).toLocaleString('ja-JP', {minimumFractionDigits:d, maximumFractionDigits:d});
+function fmtMan(p){ p = Math.round(p); if (p >= 10000){ const o = Math.floor(p/10000), r = p % 10000; return o + '億' + (r ? fmt(r) : ''); } return fmt(p); }
+function toast(msg, ms = 2600){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+function endOfMonth(d = new Date()){ const e = new Date(d.getFullYear(), d.getMonth()+1, 0); return `${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,'0')}-${String(e.getDate()).padStart(2,'0')}`; }
+function jpDate(s){ if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${y}年${m}月${d}日`; }
+function readFile(file, as = 'dataURL'){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; as === 'dataURL' ? r.readAsDataURL(file) : r.readAsArrayBuffer(file); }); }
+function loadImg(src){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+async function shrinkImage(src, max = 1800, type = 'image/jpeg', q = 0.86){
+  const img = await loadImg(src); const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+  const x = c.getContext('2d'); if (type === 'image/jpeg'){ x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); }
+  x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(type, q);
+}
+// cache object URLs for data URLs so re-renders do not re-decode huge strings
+const urlCache = new Map();
+function imgURL(data){ if (!data) return ''; if (urlCache.has(data)) return urlCache.get(data);
+  const [h, b] = data.split(','); const mime = h.match(/data:(.*?);/)[1]; const bin = atob(b); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const u = URL.createObjectURL(new Blob([u8], {type:mime})); urlCache.set(data, u); return u; }
+
+/* ================= storage ================= */
+const DB = {
+  db: null,
+  open(){ if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => { const r = indexedDB.open('tonai-flyer', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('flyers', {keyPath:'id'});
+      r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); }); },
+  async tx(mode, fn){ const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('flyers', mode); const req = fn(t.objectStore('flyers')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); },
+  put(o){ return this.tx('readwrite', s => s.put(o)); }, get(id){ return this.tx('readonly', s => s.get(id)); },
+  all(){ return this.tx('readonly', s => s.getAll()); }, del(id){ return this.tx('readwrite', s => s.delete(id)); }
+};
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('設定を保存できませんでした(容量不足の可能性)'); } } };
+
+/* ================= state ================= */
+const MAIN_COLORS = ['#2C5468','#3D6B5C','#4A4F6E'];
+const ACCENT_COLORS = ['#C8641E','#B5862A','#B23A3A'];
+// 会社情報の初期値(設定画面で変更できます)
+const COMPANY_DEFAULTS = {company:'いえプロ不動産', address:'〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階', tel:'06-6185-1252', fax:'06-6185-1253', license:'国土交通大臣(1)第11002号', qrUrl:'https://yoshida-m-del.github.io/iepro-lp/tonai-form/'};
+let settings = Object.assign({...COMPANY_DEFAULTS, logo:'', mainColor:'#2C5468', accentColor:'#C8641E', apiKey:'', model:'claude-opus-5-5'}, LS.get('tonai-settings', {}));
+Object.keys(COMPANY_DEFAULTS).forEach(k => { if (!settings[k]) settings[k] = COMPANY_DEFAULTS[k]; });
+
+function newFlyer(){
+  return {
+    id: uid(), createdAt: Date.now(), updatedAt: Date.now(),
+    prop: {mansion:'', room:'', floor:null, layout:'', area:null, ldk:null, balcony:null, direction:'', price:null, kanri:null, shuzen:null, built:'', units:null, status:'', delivery:''},
+    reno: [], renoTitle: 'フルリノベーション内容',
+    torihiki: '', expiry: endOfMonth(),
+    photos: [], slots: [null, null, null, null], floorplan: '',
+    seiyaku: {layout:'', area:null, floor:null, price:null},
+    band: {r1:'ご売却をお考えの方へ', r2:'無料査定を承ります'},
+    pay: {show:false, loan:null, down:null, rate:null, rateType:'変動金利', years:null, monthly:null},
+    copy: {label:'', aside:'棟内限定のご案内', sub:'', main:'同じマンションで、住み替えませんか。'},
+    copyOptions: [],
+    zu: null
+  };
+}
+let F = newFlyer();
+let zuPages = [];      // rendered page images (data URLs) of the uploaded drawing (not persisted)
+let zuPageIdx = 0;
+let activeSlot = 0;
+let layoutInfo = {renoShown:0, renoTotal:0, photoH:280, infoOverflow:false, pageOverflow:false, fitFail:[]};
+
+const FIELDS = [
+  ['mansion','マンション名','text','[マンション名]', true],
+  ['room','部屋番号','text','[○○○号室]'],
+  ['floor','所在階','num','[○]'],
+  ['layout','間取り','text','[○LDK]'],
+  ['area','専有面積(㎡)','num','[○○.○○]'],
+  ['ldk','LDK(帖)','num','[○○.○]'],
+  ['balcony','バルコニー面積(㎡)','num','[○.○○]'],
+  ['direction','向き','text','[○向き]'],
+  ['price','価格(万円)','num','[○,○○○]'],
+  ['kanri','管理費(円/月)','num','[月額○円]'],
+  ['shuzen','修繕積立金(円/月)','num','[月額○円]'],
+  ['built','築年月','text','[○○○○年○月]'],
+  ['units','総戸数','num','[○○]'],
+  ['status','現況','text','[現況]'],
+  ['delivery','引渡し時期','text','[引渡し時期]']
+];
+const PH = Object.fromEntries(FIELDS.map(f => [f[0], f[3]]));
+
+/* ================= flyer rendering ================= */
+function ed(path, value, ph, opts = {}){
+  // editable span bound to state path
+  const blank = isBlank(value);
+  const txt = blank ? ph : value;
+  return `<span contenteditable="true" spellcheck="false" data-edit="${path}" data-ph="${esc(ph)}"${opts.num ? ' data-type="num"' : ''} class="${opts.cls || ''}${blank ? ' ph' : ''}">${esc(txt)}</span>`;
+}
+function v(val, ph, f = x => x){ return isBlank(val) ? `<span class="ph">${esc(ph)}</span>` : esc(f(val)); }
+
+function flyerHTML(){
+  const p = F.prop, c = F.copy, s = settings;
+  const label = c.label || `${p.mansion || '[マンション名]'}にお住まいの皆さまへ`;
+  const slotImg = i => { const ph = F.photos.find(x => x.id === F.slots[i]); return ph ? `<img src="${imgURL(ph.data)}" alt="" draggable="false">` : `<div class="empty">写真を選択</div>`; };
+  const roomTxt = isBlank(p.room) ? '' : (/号室$/.test(p.room) ? p.room : p.room + '号室');
+  const dir = isBlank(p.direction) ? '' : (/向き$/.test(p.direction) ? p.direction : p.direction + '向き');
+  const kanriSum = (!isBlank(p.kanri) && !isBlank(p.shuzen)) ? p.kanri + p.shuzen : null;
+  const shown = F.reno.filter(x => x.trim()).slice(0, 6);
+
+  // overview line (required display items)
+  const ov = [
+    `バルコニー ${isBlank(p.balcony) ? PH.balcony : fmt(p.balcony, 2)}㎡(${dir || PH.direction})`,
+    `築年月 ${p.built || PH.built}`,
+    `総戸数 ${isBlank(p.units) ? PH.units : p.units}戸`,
+    `現況 ${p.status || PH.status}`,
+    `引渡し ${p.delivery || PH.delivery}`,
+    `管理費 ${isBlank(p.kanri) ? PH.kanri : fmt(p.kanri) + '円'}・修繕積立金 ${isBlank(p.shuzen) ? PH.shuzen : fmt(p.shuzen) + '円'}(月額)`
+  ].join(' / ');
+  const pay = F.pay;
+  const payNote = pay.show ? `※お支払い例:借入額${isBlank(pay.loan) ? '[○,○○○]' : fmt(pay.loan)}万円・頭金${isBlank(pay.down) ? '[○○○]' : fmt(pay.down)}万円・${pay.rateType || '変動金利'}年${isBlank(pay.rate) ? '[○.○○]' : pay.rate}%(${jpDate(todayISO())}現在)・返済${isBlank(pay.years) ? '[○○]' : pay.years}年・元利均等・ボーナス払いなしの場合。管理費等別途。金利は変動する場合があります。` : '';
+
+  const sy = F.seiyaku;
+  const qr = qrDataURL(qrTarget());
+
+  return `<div class="page" id="page"><div class="inner" id="inner">
+  <div class="blk hd" id="bHd">
+    <div class="hd-top">
+      <span class="hd-label" id="fitLabel" data-goto="copy.label">${esc(label)}</span>
+      <span class="hd-aside">${ed('copy.aside', c.aside, '棟内限定のご案内')}</span>
+    </div>
+    <div class="hd-sub" id="fitSub">${ed('copy.sub', c.sub, '[サブコピー]')}</div>
+    <div class="hd-main" id="fitMain">${ed('copy.main', c.main, '[メインコピー]')}</div>
+  </div>
+
+  <div class="blk photos" id="bPh" style="height:${layoutInfo.photoH}px">
+    <div class="slot slot-main" data-slot="0" draggable="true">${slotImg(0)}</div>
+    <div class="side">
+      <div class="slot s1" data-slot="1" draggable="true" style="height:${(layoutInfo.photoH-10)/2}px">${slotImg(1)}</div>
+      <div class="r2" style="height:${(layoutInfo.photoH-10)/2}px">
+        <div class="slot" data-slot="2" draggable="true" style="height:100%">${slotImg(2)}</div>
+        <div class="slot" data-slot="3" draggable="true" style="height:100%">${slotImg(3)}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="blk info" id="bInfo">
+    <div class="fp"><div class="fp-img" data-goto="tab:t1">${F.floorplan ? `<img src="${imgURL(F.floorplan)}" alt="">` : '<span class="empty">間取り図を設定</span>'}</div><div class="fp-cap">間取り図</div></div>
+    <div class="spec" id="specCol">
+      <div class="room">${ed('prop.room', roomTxt, PH.room)}<span style="margin:0 6px">/</span>${ed('prop.floor', p.floor, PH.floor, {num:1})}階</div>
+      <div class="pricerow">
+        <div class="price">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
+        ${pay.show ? `<div class="pay" data-goto="tab:t4"><span class="lb">お支払い例</span><div class="v">月々 約<b>${isBlank(pay.monthly) ? '[○.○]' : esc(pay.monthly)}</b>万円※</div></div>` : ''}
+      </div>
+      <div class="stbl">
+        <div class="c"><span class="l">間取り</span><span class="v">${ed('prop.layout', p.layout, PH.layout)}</span></div>
+        <div class="c"><span class="l">専有面積</span><span class="v">${ed('prop.area', isBlank(p.area) ? null : fmt(p.area, 2), PH.area, {num:1})}㎡</span></div>
+        <div class="c"><span class="l">LDK</span><span class="v">${ed('prop.ldk', isBlank(p.ldk) ? null : p.ldk, PH.ldk, {num:1})}帖</span></div>
+        <div class="c" data-goto="prop.kanri"><span class="l">管理費等</span><span class="v">${isBlank(kanriSum) ? `<span class="ph">${PH.kanri}</span>` : '月額' + fmt(kanriSum) + '円'}</span></div>
+      </div>
+      ${shown.length ? `<div class="reno" id="renoBox"><div class="reno-h">${ed('renoTitle', F.renoTitle, 'リノベーション内容')}</div>
+        <ul>${shown.map((r, i) => `<li data-i="${i}"><span class="ck">✓</span><span class="tx" contenteditable="true" spellcheck="false" data-edit="reno.${i}" data-ph="">${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
+      <div class="notes" id="notes"><p>${esc(ov).replace(/\[[^\]]*\]/g, m => `<span class="ph">${m}</span>`)}</p>${payNote ? `<p>${esc(payNote).replace(/\[[^\]]*\]/g, m => `<span class="ph">${m}</span>`)}</p>` : ''}</div>
+    </div>
+  </div>
+
+  <div class="blk band" id="bBand">
+    <div class="band-l"><span class="a">マンション内</span><span class="b">成約事例</span></div>
+    <div class="band-c">
+      <div class="sp">${ed('seiyaku.layout', sy.layout, '[○LDK]')}/${ed('seiyaku.area', isBlank(sy.area) ? null : fmt(sy.area, 2), '[○○.○○]', {num:1})}㎡/${ed('seiyaku.floor', sy.floor, '[○]', {num:1})}階</div>
+      <div class="pr"><span class="n">${ed('seiyaku.price', isBlank(sy.price) ? null : fmtMan(sy.price), '[○,○○○]', {num:1})}万円</span><span class="t">で成約</span></div>
+    </div>
+    <div class="band-r"><span class="a">${ed('band.r1', F.band.r1, 'ご売却をお考えの方へ')}</span><span class="b">${ed('band.r2', F.band.r2, '無料査定を承ります')}</span></div>
+  </div>
+
+  <div class="blk ft" id="bFt">
+    <div class="ft-l">
+      <div class="co" data-goto="settings">${s.logo ? `<img src="${imgURL(s.logo)}" alt="">` : ''}<span class="nm">${v(s.company, '[会社名]')}</span><span class="ad">${v(s.address, '[住所]')}</span></div>
+      <div class="tel" data-goto="settings"><span class="lb">お問い合わせ</span><span class="no">${v(s.tel, '[000-0000-0000]')}</span>${s.fax ? `<span class="fax">FAX ${esc(s.fax)}</span>` : ''}</div>
+      <div class="legal">宅地建物取引業者免許番号 <span data-goto="settings">${v(s.license, '[免許番号]')}</span> / 取引態様:<span data-goto="prop.torihiki">${v(F.torihiki, '[取引態様]')}</span> / 広告有効期限:<span data-goto="prop.expiry">${v(F.expiry ? jpDate(F.expiry) : '', '[○○○○年○月○日]')}</span></div>
+    </div>
+    <div class="ft-r" data-goto="settings"><div class="qr">${qr ? `<img src="${qr}" alt="QRコード">` : '<div class="empty">QRコード<br>(URL未設定)</div>'}</div><div class="cap">資料請求はこちら</div></div>
+  </div>
+</div></div>`;
+}
+function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// QRの飛び先:フォームURLに ?b=マンション名&r=部屋番号 を付け、どのチラシからの問い合わせか分かるようにする
+function qrTarget(){
+  const base = (settings.qrUrl || '').trim(); if (!base) return '';
+  const params = new URLSearchParams();
+  if (F.prop.mansion) params.set('b', F.prop.mansion);
+  if (F.prop.room) params.set('r', String(F.prop.room).replace(/号室$/, ''));
+  const qs = params.toString(); if (!qs) return base;
+  return base + (base.includes('?') ? '&' : '?') + qs;
+}
+const qrCache = {};
+function qrDataURL(url){
+  if (!url || typeof qrcode === 'undefined') return '';
+  if (qrCache[url]) return qrCache[url];
+  try { const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(url))); q.make(); return qrCache[url] = q.createDataURL(6, 0); } catch(e){ return ''; }
+}
+
+/* fit long text by shrinking font size (never below 12px) */
+function fitText(el, base, min){
+  if (!el) return true; el.style.fontSize = base + 'px'; let s = base;
+  while (el.scrollWidth > el.clientWidth + 0.5 && s > min){ s -= 0.5; el.style.fontSize = s + 'px'; }
+  return el.scrollWidth <= el.clientWidth + 0.5;
+}
+
+function layoutPass(){
+  const host = $('#pageHost');
+  const info = {renoShown:0, renoTotal:F.reno.filter(x => x.trim()).length, photoH:layoutInfo.photoH, infoOverflow:false, pageOverflow:false, fitFail:[]};
+  if (!fitText(host.querySelector('#fitLabel'), 15, 12)) info.fitFail.push('ヘッダーラベル');
+  if (!fitText(host.querySelector('#fitSub'), 21, 14)) info.fitFail.push('サブコピー');
+  if (!fitText(host.querySelector('#fitMain'), 38, 22)) info.fitFail.push('メインコピー');
+  host.querySelectorAll('.reno li .tx').forEach(el => fitText(el, 13, 12));
+  host.querySelectorAll('.stbl .v, .room, .band-c .sp').forEach(el => { const b = parseFloat(getComputedStyle(el).fontSize); el.dataset.base = el.dataset.base || b; fitText(el, +el.dataset.base, 12); });
+  // ① reduce renovation items when the info block overflows
+  const spec = host.querySelector('#specCol');
+  const items = [...host.querySelectorAll('.reno li')];
+  let shown = items.length;
+  const over = () => spec.scrollHeight > spec.clientHeight + 1;
+  while (over() && shown > 0){
+    shown--; items[shown].style.display = 'none';
+    // keep pairs balanced in 2 columns (hide odd trailing)
+  }
+  if (shown === 0 && items.length){ const rb = host.querySelector('#renoBox'); if (rb) rb.style.display = 'none'; }
+  info.renoShown = shown; info.infoOverflow = over();
+  // ② lower the photo area when the whole page does not fit
+  const inner = host.querySelector('#inner');
+  const pageOver = () => inner.scrollHeight > inner.clientHeight + 1;
+  let h = 280; const ph = host.querySelector('#bPh');
+  const setH = hh => { ph.style.height = hh + 'px'; ph.querySelector('.s1').style.height = ph.querySelector('.r2').style.height = (hh - 10)/2 + 'px'; };
+  setH(h);
+  while (pageOver() && h > 220){ h -= 10; setH(h); }
+  info.photoH = h; info.pageOverflow = pageOver();
+  layoutInfo = info;
+  const n = $('#layoutNotice'); const msgs = [];
+  if (info.renoTotal > 6) msgs.push(`リノベーション項目は${info.renoTotal}件中6件まで表示しています`);
+  if (shown < Math.min(6, info.renoTotal)) msgs.push(`物件情報エリアに収めるため、リノベーション項目を${shown}件に減らしました`);
+  if (h < 280) msgs.push(`A4に収めるため、写真エリアを${h}pxに下げました`);
+  const errs = [];
+  if (info.infoOverflow) errs.push('物件情報エリアの内容が枠に収まりません。注記や項目を短くしてください');
+  if (info.pageOverflow) errs.push('内容がA4に収まりません。コピーや会社情報を短くしてください');
+  if (info.fitFail.length) errs.push(`${info.fitFail.join('・')}が長すぎて最小文字サイズでも収まりません`);
+  n.className = 'notice' + (errs.length ? ' show err' : msgs.length ? ' show info' : '');
+  n.textContent = [...errs, ...msgs].join(' / ');
+}
+
+let renderQueued = false;
+function render(){
+  const host = $('#pageHost');
+  host.innerHTML = flyerHTML();
+  layoutInfo.photoH = 280;
+  layoutPass();
+  applyZoom();
+  runChecks();
+}
+function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; if (!document.activeElement?.closest?.('#pageHost')) render(); else runChecks(); }, 160); }
+
+function applyZoom(){
+  const z = $('#zoom').value; const vp = $('#viewport');
+  let s = z === 'fit' ? Math.min((vp.clientWidth - 32) / 794, 1.2) : +z;
+  s = Math.max(0.3, s);
+  $('#scaler').style.transform = `scale(${s})`;
+  $('#scalerBox').style.width = 794 * s + 'px'; $('#scalerBox').style.height = 1123 * s + 'px';
+}
+
+function applyColors(){
+  document.documentElement.style.setProperty('--main', settings.mainColor);
+  document.documentElement.style.setProperty('--accent', settings.accentColor);
+}
+
+/* ================= preview editing ================= */
+const pageHost = $('#pageHost');
+pageHost.addEventListener('focusin', e => {
+  const el = e.target.closest('[data-edit]'); if (!el) return;
+  if (el.classList.contains('ph')){ const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+});
+pageHost.addEventListener('input', e => {
+  const el = e.target.closest('[data-edit]'); if (!el) return;
+  const raw = el.innerText.replace(/\n/g, '').trim();
+  if (raw === el.dataset.ph) return;
+  el.classList.remove('ph');
+  const path = el.dataset.edit;
+  let val = el.dataset.type === 'num' ? parseNum(raw) : raw;
+  if (path === 'prop.room') val = raw.replace(/号室$/, '');
+  if (path.startsWith('reno.')){ F.reno[+path.split('.')[1]] = raw; } else setPath(F, path, val);
+  touch(); syncInputs(); runChecks();
+});
+pageHost.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-edit]')){ e.preventDefault(); e.target.blur(); } });
+pageHost.addEventListener('focusout', e => { if (e.target.closest('[data-edit]')) setTimeout(() => { if (!document.activeElement?.closest?.('#pageHost [data-edit]')) render(); }, 0); });
+pageHost.addEventListener('paste', e => { if (e.target.closest('[data-edit]')){ e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\n/g, ' ')); } });
+pageHost.addEventListener('click', e => {
+  if (e.target.closest('[data-edit]')) return;
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  const t = g.dataset.goto;
+  if (t === 'settings') return openSettings();
+  if (t.startsWith('tab:')) return showTab(t.slice(4));
+  const map = {'copy.label':'t5', 'prop.kanri':'t2', 'prop.torihiki':'t2', 'prop.expiry':'t2'};
+  showTab(map[t] || 't2');
+  const bind = t === 'prop.torihiki' ? 'torihiki' : t === 'prop.expiry' ? 'expiry' : t;
+  const inp = document.querySelector(`[data-bind="${bind}"]`); if (inp){ inp.focus(); inp.scrollIntoView({block:'center'}); }
+});
+// photo drag & drop between slots / from files
+let dragSlot = null;
+pageHost.addEventListener('dragstart', e => { const s = e.target.closest('.slot'); if (!s) return; dragSlot = +s.dataset.slot; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'slot'); });
+pageHost.addEventListener('dragover', e => { const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.add('dragover'); });
+pageHost.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('dragover'); });
+pageHost.addEventListener('drop', async e => {
+  const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.remove('dragover');
+  const to = +s.dataset.slot;
+  if (e.dataTransfer.files && e.dataTransfer.files.length){ const ids = await addPhotos(e.dataTransfer.files); if (ids[0]) F.slots[to] = ids[0]; }
+  else if (dragSlot !== null && dragSlot !== to){ [F.slots[dragSlot], F.slots[to]] = [F.slots[to], F.slots[dragSlot]]; }
+  dragSlot = null; touch(); render(); renderPhotoPanel();
+});
+pageHost.addEventListener('dblclick', e => { const s = e.target.closest('.slot'); if (s){ activeSlot = +s.dataset.slot; showTab('t3'); renderPhotoPanel(); } });
+
+/* ================= input panel ================= */
+function buildPropFields(){
+  $('#propFields').innerHTML = FIELDS.map(([k, label, type, ph, full]) =>
+    `<div class="${full ? 'full' : ''}"><label class="f">${label}</label><input data-bind="prop.${k}"${type === 'num' ? ' data-type="num" inputmode="decimal"' : ''} placeholder="${esc(ph)}"></div>`).join('');
+}
+function syncInputs(){
+  $$('[data-bind]').forEach(el => {
+    const path = el.dataset.bind; const t = el.dataset.type;
+    let val = getPath(F, path);
+    if (t === 'bool'){ el.checked = !!val; return; }
+    if (t === 'lines') val = (val || []).join('\n');
+    if (document.activeElement !== el) el.value = isBlank(val) ? '' : val;
+    // highlight missing items
+    const need = path.startsWith('prop.') || path === 'torihiki' || path === 'expiry' || path.startsWith('seiyaku.') || (path.startsWith('pay.') && F.pay.show && path !== 'pay.show' && path !== 'pay.rateType');
+    el.classList.toggle('missing', need && isBlank(t === 'lines' ? (F.reno.length ? 1 : '') : getPath(F, path)));
+  });
+  $('#payFields').style.opacity = F.pay.show ? 1 : .55;
+  $('#flyerName').textContent = flyerTitle(F);
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-bind]'); if (!el) return;
+  const path = el.dataset.bind, t = el.dataset.type;
+  let val = el.value;
+  if (t === 'num') val = parseNum(val);
+  else if (t === 'bool') val = el.checked;
+  else if (t === 'lines') val = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+  setPath(F, path, val);
+  el.classList.remove('missing');
+  touch(); scheduleRender(); $('#flyerName').textContent = flyerTitle(F);
+});
+document.addEventListener('change', e => { if (e.target.closest('[data-bind]')) { syncInputs(); render(); } });
+
+function showTab(id){ $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id)); $$('.sec').forEach(s => s.classList.toggle('on', s.id === id)); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+
+/* ================= photos ================= */
+async function addPhotos(files){
+  const ids = [];
+  for (const f of files){ if (!f.type.startsWith('image/')) continue;
+    const data = await shrinkImage(await readFile(f), 1800); const id = uid(); F.photos.push({id, data, name:f.name}); ids.push(id);
+    const empty = F.slots.indexOf(null); if (empty >= 0 && !F.slots.includes(id)) F.slots[empty] = id; }
+  return ids;
+}
+const SLOT_NAMES = ['メイン', 'サブ1(上)', 'サブ2(左下)', 'サブ3(右下)'];
+function renderPhotoPanel(){
+  $('#slotSel').innerHTML = SLOT_NAMES.map((n, i) => { const ph = F.photos.find(x => x.id === F.slots[i]);
+    return `<div class="slotsel ${i === activeSlot ? 'on' : ''}" data-i="${i}"><div class="th" style="${ph ? `background-image:url(${imgURL(ph.data)})` : ''}"></div>${n}</div>`; }).join('');
+  $('#thumbs').innerHTML = F.photos.map(ph => { const si = F.slots.indexOf(ph.id);
+    return `<div class="thumb" data-id="${ph.id}" style="background-image:url(${imgURL(ph.data)})">${si >= 0 ? `<span class="tag">${SLOT_NAMES[si].replace(/\(.*\)/, '')}</span>` : ''}<button class="del" data-del="${ph.id}" title="削除">×</button></div>`; }).join('') || '<p class="hint">まだ写真がありません。</p>';
+}
+$('#slotSel').addEventListener('click', e => { const s = e.target.closest('.slotsel'); if (s){ activeSlot = +s.dataset.i; renderPhotoPanel(); } });
+$('#thumbs').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if (d){ const id = d.dataset.del; F.photos = F.photos.filter(x => x.id !== id); F.slots = F.slots.map(s => s === id ? null : s); touch(); renderPhotoPanel(); render(); return; }
+  const t = e.target.closest('.thumb'); if (!t) return;
+  const id = t.dataset.id; const prev = F.slots.indexOf(id);
+  if (prev >= 0 && prev !== activeSlot) F.slots[prev] = F.slots[activeSlot];   // swap
+  F.slots[activeSlot] = id; activeSlot = Math.min(3, activeSlot + 1);
+  touch(); renderPhotoPanel(); render();
+});
+function setupDrop(zone, input, handler){
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files.length) handler(input.files); input.value = ''; });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer.files.length) handler(e.dataTransfer.files); });
+}
+setupDrop($('#dropPh'), $('#filePh'), async files => { await addPhotos(files); touch(); renderPhotoPanel(); render(); });
+
+/* ================= drawing (販売図面) + AI ================= */
+function zuStatus(html, err = false){ const s = $('#zuStatus'); s.className = 'status show' + (err ? ' err' : ''); s.innerHTML = html; }
+setupDrop($('#dropZu'), $('#fileZu'), files => handleZu(files[0]));
+
+async function handleZu(file){
+  if (!file) return;
+  try {
+    zuStatus('<span class="spinner"></span>図面を読み込んでいます…');
+    let block;
+    if (file.type === 'application/pdf'){
+      const buf = await readFile(file, 'buffer');
+      const b64 = await bufToB64(buf);
+      block = {type:'document', source:{type:'base64', media_type:'application/pdf', data:b64}};
+      zuPages = await renderPdfPages(buf);
+    } else if (file.type.startsWith('image/')){
+      const url = await shrinkImage(await readFile(file), 2400, 'image/jpeg', 0.9);
+      zuPages = [url];
+      block = {type:'image', source:{type:'base64', media_type:'image/jpeg', data:url.split(',')[1]}};
+    } else throw new Error('PDFまたは画像ファイルを選択してください');
+    zuPageIdx = 0; showZuPages();
+    if (!settings.apiKey){ zuStatus('図面を表示しました。AIで読み取るには「会社設定」でAPIキーを登録し、もう一度図面を選んでください。間取り図は下の図面上をドラッグして手動で切り出せます。', true); return; }
+    zuStatus('<span class="spinner"></span>AIが図面を読み取っています(30秒〜1分ほどかかります)…');
+    const r = await callClaude([block, {type:'text', text:EXTRACT_PROMPT}], EXTRACT_SCHEMA, 8000);
+    applyExtraction(r);
+  } catch(err){ console.error(err); zuStatus('読み取りに失敗しました:' + esc(err.message || err), true); }
+}
+function bufToB64(buf){ return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(new Blob([buf])); }); }
+async function renderPdfPages(buf){
+  if (typeof pdfjsLib === 'undefined') throw new Error('PDF表示ライブラリを読み込めませんでした(インターネット接続を確認してください)');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const out = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 4); i++){
+    const pg = await pdf.getPage(i); const vp0 = pg.getViewport({scale:1}); const scale = 2200 / Math.max(vp0.width, vp0.height);
+    const vp = pg.getViewport({scale}); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({canvasContext:ctx, viewport:vp}).promise; out.push(c.toDataURL('image/jpeg', 0.9));
+  }
+  return out;
+}
+function showZuPages(){
+  $('#zuPages').innerHTML = zuPages.length > 1 ? zuPages.map((u, i) => `<img src="${u}" data-i="${i}" class="${i === zuPageIdx ? 'on' : ''}">`).join('') : '';
+  $('#cropBox').classList.toggle('show', zuPages.length > 0);
+  $('#cropImg').src = zuPages[zuPageIdx] || ''; $('#cropRect').hidden = true; $('#btnCropApply').disabled = true; cropSel = null;
+}
+$('#zuPages').addEventListener('click', e => { const i = e.target.dataset.i; if (i !== undefined){ zuPageIdx = +i; showZuPages(); } });
+
+const EXTRACT_SCHEMA = {
+  type:'object', additionalProperties:false,
+  properties:{
+    mansion_name:{type:['string','null']}, room_number:{type:['string','null']}, floor:{type:['integer','null']},
+    layout:{type:['string','null']}, area_sqm:{type:['number','null']}, ldk_jo:{type:['number','null']},
+    balcony_sqm:{type:['number','null']}, direction:{type:['string','null']},
+    price_man_yen:{type:['number','null']}, management_fee_yen:{type:['integer','null']}, repair_reserve_yen:{type:['integer','null']},
+    built:{type:['string','null']}, total_units:{type:['integer','null']}, status:{type:['string','null']}, delivery:{type:['string','null']},
+    renovation_items:{type:'array', items:{type:'string'}},
+    floorplan:{type:'object', additionalProperties:false, properties:{found:{type:'boolean'}, page:{type:'integer'}, x:{type:'number'}, y:{type:'number'}, w:{type:'number'}, h:{type:'number'}}, required:['found','page','x','y','w','h']}
+  },
+  required:['mansion_name','room_number','floor','layout','area_sqm','ldk_jo','balcony_sqm','direction','price_man_yen','management_fee_yen','repair_reserve_yen','built','total_units','status','delivery','renovation_items','floorplan']
+};
+const EXTRACT_PROMPT = `これは日本の中古マンションの販売図面(マイソク)です。記載されている物件情報を読み取ってください。
+
+ルール:
+- 図面に明記されている値だけを返してください。読み取れない・記載がない項目は推測せず必ず null にしてください。
+- room_number は部屋番号の数字部分(例:"502")。floor は所在階の整数。
+- layout は "3LDK" のような表記。area_sqm は専有面積(㎡、数値)。ldk_jo はLDKの帖数。balcony_sqm はバルコニー面積(㎡)。
+- direction は主要採光面・バルコニーの向き(例:"南"、"南東")。
+- price_man_yen は価格を万円単位の数値で(例:4,980万円 → 4980、1億2,000万円 → 12000)。
+- management_fee_yen は管理費の月額(円)、repair_reserve_yen は修繕積立金の月額(円)。
+- built は築年月(例:"1998年3月")。total_units は総戸数。status は現況(空室・居住中・賃貸中など)。delivery は引渡し時期(即時・相談など)。
+- renovation_items はリフォーム・リノベーションの実施内容を、チラシに載せる短い項目(各16文字以内)として最大8件。記載がなければ空配列。
+- floorplan は間取り図(部屋の配置図)が描かれている範囲。page は 1 始まりのページ番号、x, y, w, h はそのページ全体を 1 とした割合(左上原点)で、間取り図全体がはみ出さないよう少し余裕をもって囲んでください。見つからなければ found を false にして他は 0。`;
+
+async function getClient(){
+  if (!settings.apiKey) throw new Error('「会社設定」でClaude APIキーを登録してください');
+  const mod = await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.13.0/+esm');
+  const Anthropic = mod.default || mod.Anthropic;
+  return new Anthropic({apiKey:settings.apiKey, dangerouslyAllowBrowser:true});
+}
+async function callClaude(content, schema, maxTokens = 8000){
+  const client = await getClient();
+  const model = settings.model || 'claude-opus-5-5';
+  const params = {model, max_tokens:maxTokens, output_config:{effort:'medium', format:{type:'json_schema', schema}}, messages:[{role:'user', content}]};
+  let res;
+  const canFallback = model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5';
+  try {
+    res = canFallback
+      ? await client.beta.messages.create({...params, betas:['server-side-fallback-2026-07-01'], fallbacks:'default'})
+      : await client.messages.create(params);
+  } catch(e){ throw friendlyError(e); }
+  if (res.stop_reason === 'refusal') throw new Error('AIがこの依頼の処理を辞退しました。手入力してください。');
+  if (res.stop_reason === 'max_tokens') throw new Error('AIの応答が途中で切れました。もう一度お試しください。');
+  const txt = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  try { return JSON.parse(txt); } catch(e){ throw new Error('AIの応答を解析できませんでした'); }
+}
+function friendlyError(e){
+  const st = e && e.status;
+  if (st === 401) return new Error('APIキーが正しくありません(401)');
+  if (st === 403) return new Error('このAPIキーでは利用できません(403)');
+  if (st === 404) return new Error('選択したモデルが利用できません(404)。会社設定でモデルを変更してください');
+  if (st === 413) return new Error('ファイルが大きすぎます(413)。ページ数を減らすか画像で読み込んでください');
+  if (st === 429) return new Error('利用上限に達しました(429)。しばらく待ってから再度お試しください');
+  if (st >= 500) return new Error(`Anthropic側で一時的なエラーが発生しました(${st})。時間をおいて再度お試しください`);
+  if (st === 400) return new Error('リクエストが受け付けられませんでした(400):' + (e.message || ''));
+  return new Error((e && e.message) || 'ネットワークエラー(インターネット接続を確認してください)');
+}
+
+async function applyExtraction(r){
+  const p = F.prop; const got = [], miss = [];
+  const set = (k, val, label) => { if (isBlank(val) || val === '') { p[k] = isBlank(p[k]) ? (FIELDS.find(f => f[0] === k)[2] === 'num' ? null : '') : p[k]; miss.push(label); } else { p[k] = val; got.push(label); } };
+  set('mansion', r.mansion_name, 'マンション名'); set('room', r.room_number && String(r.room_number).replace(/号室$/, ''), '部屋番号');
+  set('floor', r.floor, '所在階'); set('layout', r.layout, '間取り'); set('area', r.area_sqm, '専有面積'); set('ldk', r.ldk_jo, 'LDK帖数');
+  set('balcony', r.balcony_sqm, 'バルコニー面積'); set('direction', r.direction, '向き'); set('price', r.price_man_yen, '価格');
+  set('kanri', r.management_fee_yen, '管理費'); set('shuzen', r.repair_reserve_yen, '修繕積立金'); set('built', r.built, '築年月');
+  set('units', r.total_units, '総戸数'); set('status', r.status, '現況'); set('delivery', r.delivery, '引渡し時期');
+  if (r.renovation_items && r.renovation_items.length){ F.reno = r.renovation_items.slice(0, 8); got.push('リノベーション内容'); } else miss.push('リノベーション内容');
+  let fpMsg = '';
+  const fp = r.floorplan;
+  if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
+    const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
+    zuPageIdx = pi; showZuPages();
+    const pad = 0.012;
+    await cropFloorplan(pi, Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
+    drawRectNorm(Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
+    fpMsg = '間取り図を切り出しました(範囲がずれていれば図面上をドラッグして選び直してください)。';
+  } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
+  if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
+  touch(); syncInputs(); render();
+  zuStatus(`<b>読み取り完了</b><br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`);
+}
+
+/* manual crop on drawing */
+let cropSel = null, cropDrag = null;
+const cropBox = $('#cropBox');
+function drawRectNorm(x, y, w, h){ const r = $('#cropRect'); r.hidden = false; r.style.left = x*100 + '%'; r.style.top = y*100 + '%'; r.style.width = w*100 + '%'; r.style.height = h*100 + '%'; cropSel = {x, y, w, h}; $('#btnCropApply').disabled = false; }
+cropBox.addEventListener('mousedown', e => { const b = $('#cropImg').getBoundingClientRect(); cropDrag = {x:(e.clientX - b.left)/b.width, y:(e.clientY - b.top)/b.height}; e.preventDefault(); });
+window.addEventListener('mousemove', e => { if (!cropDrag) return; const b = $('#cropImg').getBoundingClientRect();
+  const x2 = Math.max(0, Math.min(1, (e.clientX - b.left)/b.width)), y2 = Math.max(0, Math.min(1, (e.clientY - b.top)/b.height));
+  drawRectNorm(Math.min(cropDrag.x, x2), Math.min(cropDrag.y, y2), Math.abs(x2 - cropDrag.x), Math.abs(y2 - cropDrag.y)); });
+window.addEventListener('mouseup', () => { cropDrag = null; });
+$('#btnCropApply').addEventListener('click', async () => { if (!cropSel || cropSel.w < 0.02 || cropSel.h < 0.02) return toast('範囲が小さすぎます'); await cropFloorplan(zuPageIdx, cropSel.x, cropSel.y, cropSel.w, cropSel.h); touch(); render(); toast('間取り図を更新しました'); });
+async function cropFloorplan(pi, x, y, w, h){
+  const img = await loadImg(zuPages[pi]);
+  const sx = x*img.width, sy = y*img.height, sw = w*img.width, sh = h*img.height;
+  const s = Math.min(1, 1400 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw*s); c.height = Math.round(sh*s);
+  c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  F.floorplan = c.toDataURL('image/png'); showFpPrev();
+}
+function showFpPrev(){ $('#fpPrev').innerHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}">` : '<span class="hint">未設定</span>'; }
+$('#btnFpUpload').addEventListener('click', () => $('#fileFp').click());
+$('#fileFp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; F.floorplan = await shrinkImage(await readFile(f), 1400, 'image/png'); e.target.value = ''; showFpPrev(); touch(); render(); });
+
+/* ================= copy generation ================= */
+function genCopyLocal(){
+  const p = F.prop; const reno = F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join(''));
+  const lay = p.layout || '', fl = isBlank(p.floor) ? '' : p.floor + '階', dir = p.direction ? (p.direction.replace(/向き$/, '') + '向き') : '';
+  const area = isBlank(p.area) ? '' : fmt(p.area, 2) + '㎡';
+  const opts = [];
+  opts.push({angle:'同じマンション内での住み替え', sub: reno ? 'フルリノベーション済みのお部屋が出ました' : `${[fl, lay].filter(Boolean).join('・') || 'このマンション'}のお部屋が売りに出ました`, main:'同じマンションで、住み替えませんか。'});
+  opts.push({angle:'ご親族の近居', sub: `${[lay, area].filter(Boolean).join('・') || 'もうひと部屋'}、同じマンション内でご紹介`, main:'ご家族の近くに、もうひと部屋。'});
+  opts.push({angle: reno ? 'リノベーション済みの安心感' : '住み慣れた環境', sub: reno ? '内装を一新。手を入れずにすぐ暮らせます' : `${[dir, fl].filter(Boolean).join('・') || '住み慣れた環境'}のお部屋が出ました`, main: reno ? '見慣れた景色のまま、新しい住まいへ。' : '住み慣れたこの場所で、新しい暮らしを。'});
+  return opts;
+}
+function renderCopyOpts(){
+  $('#copyOpts').innerHTML = (F.copyOptions || []).map((o, i) => `<div class="opt" data-i="${i}"><div class="s">${esc(o.sub)}</div><div class="m">${esc(o.main)}</div><div class="k">切り口:${esc(o.angle || '')}</div></div>`).join('');
+}
+$('#copyOpts').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; const c = F.copyOptions[+o.dataset.i]; F.copy.sub = c.sub; F.copy.main = c.main; touch(); syncInputs(); render(); toast('コピーを反映しました'); });
+$('#btnGenCopy').addEventListener('click', () => { F.copyOptions = genCopyLocal(); renderCopyOpts(); touch(); });
+$('#btnGenCopyAI').addEventListener('click', async () => {
+  const btn = $('#btnGenCopyAI'); btn.disabled = true; btn.textContent = '生成中…';
+  try {
+    const p = F.prop;
+    const facts = {マンション名:p.mansion, 部屋:p.room, 所在階:p.floor, 間取り:p.layout, 専有面積:p.area, LDK帖:p.ldk, 向き:p.direction, 価格万円:p.price, 築年月:p.built, リノベ内容:F.reno};
+    const prompt = `マンション1棟の全住戸ポストに配る「棟内チラシ」のキャッチコピー案を3つ作ってください。読み手は同じマンションの住民です。
+物件情報:${JSON.stringify(facts)}
+条件:
+- 3案はそれぞれ別の切り口にする。切り口の候補:「同じマンション内での住み替え」「ご親族の近居」「リノベーション済みの安心感」(リノベ内容が空なら別の切り口に)。
+- sub(サブコピー)は全角24文字以内、main(メインコピー)は全角18文字以内。句読点込み。
+- 「最高」「格安」「日本一」「完璧」「絶対」「抜群」「完全」「万全」「厳選」など、不動産の表示に関する公正競争規約で使用が制限される言葉や、根拠のない最上級表現は使わない。
+- 物件情報にない事実(眺望、日当たり、駅距離など)は書かない。
+- angle には切り口を短く書く。`;
+    const schema = {type:'object', additionalProperties:false, properties:{options:{type:'array', items:{type:'object', additionalProperties:false, properties:{angle:{type:'string'}, sub:{type:'string'}, main:{type:'string'}}, required:['angle','sub','main']}}}, required:['options']};
+    const r = await callClaude([{type:'text', text:prompt}], schema, 4000);
+    F.copyOptions = (r.options || []).slice(0, 3); renderCopyOpts(); touch();
+  } catch(err){ toast('コピー生成に失敗:' + err.message, 4500); }
+  btn.disabled = false; btn.textContent = 'AIで3案を作る';
+});
+
+/* ================= payment ================= */
+$('#btnCalc').addEventListener('click', () => {
+  const {loan, rate, years} = F.pay;
+  if (isBlank(loan) || isBlank(rate) || isBlank(years)) return toast('借入額・金利・返済期間を入力してください');
+  const P = loan * 10000, r = rate / 100 / 12, n = years * 12;
+  const m = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  F.pay.monthly = Math.ceil(m / 1000) / 10; // 万円, 0.1万円単位で切り上げ
+  touch(); syncInputs(); render(); toast(`月々 約${F.pay.monthly}万円(${fmt(Math.round(m))}円)`);
+});
+
+/* ================= checks (公正競争規約・表示ルール) ================= */
+const NG_WORDS = {
+  '最高級':['上質な','グレード感のある'], '最高':['充実した','上質な'], '最上':['上質な'], '最適':['ぴったりの'], '最安':['お求めやすい'],
+  '格安':['お求めやすい','手の届きやすい'], '激安':['お求めやすい'], '破格':['お求めやすい'], '買得':['お求めやすい'], 'お買い得':['お求めやすい'],
+  '日本一':['(客観的な根拠を示す具体的な表現に)'], 'ナンバーワン':['(根拠を示す具体的な表現に)'], 'No.1':['(根拠を示す具体的な表現に)'], '業界初':['(根拠を示す具体的な表現に)'],
+  '完璧':['行き届いた','しっかりとした'], '完全':['しっかりとした'], '万全':['充実した'], '絶対':['きっと'], '抜群':['良好な'],
+  '特選':['おすすめの'], '厳選':['おすすめの'], '一流':['定評のある'], '超一流':['定評のある'], '掘出物':['おすすめのお部屋'], '掘り出し物':['おすすめのお部屋'],
+  '当社だけ':['当社取扱いの'], '地域最高':['(具体的な表現に)']
+};
+function ngHits(){
+  const fields = [['copy.sub','サブコピー'],['copy.main','メインコピー'],['copy.aside','右上の補足'],['copy.label','ヘッダーラベル'],['band.r1','成約事例 見出し'],['band.r2','成約事例 本文'],['renoTitle','リノベ小見出し']];
+  const list = fields.map(([p, n]) => [p, n, getPath(F, p) || '']).concat(F.reno.map((r, i) => [`reno.${i}`, `リノベ項目${i+1}`, r]));
+  const keys = Object.keys(NG_WORDS).sort((a, b) => b.length - a.length);
+  const hits = [];
+  list.forEach(([p, n, t]) => { let rest = t; keys.forEach(k => { if (rest.includes(k)){ hits.push({path:p, name:n, word:k, alt:NG_WORDS[k]}); rest = rest.split(k).join('\u0000'); } }); });
+  return hits;
+}
+let lastChecks = [];
+function runChecks(){
+  const p = F.prop, s = settings, out = [];
+  const add = (lv, msg, fix, tab) => out.push({lv, msg, fix, tab});
+  // 公正競争規約に基づく必須表示
+  if (!F.torihiki) add('err', '取引態様(売主/媒介/代理)が未選択です。', null, 't2');
+  if (!s.license) add('err', '宅地建物取引業者免許番号が未登録です(会社設定)。', 'settings');
+  if (isBlank(p.price)) add('err', '価格が未入力です。', null, 't2');
+  if (!F.expiry) add('err', '広告有効期限が未設定です。', null, 't2');
+  else if (F.expiry < todayISO()) add('err', `広告有効期限(${jpDate(F.expiry)})が過ぎています。`, null, 't2');
+  if (isBlank(p.layout) || isBlank(p.area)) add('warn', '主役物件の間取り・専有面積が未入力です(PDF出力時にも警告します)。', null, 't2');
+  if (!s.company || !s.tel) add('warn', '会社名・電話番号が未登録です(会社設定)。', 'settings');
+  if (!s.address) add('warn', '会社住所が未登録です(会社設定)。', 'settings');
+  if (!s.qrUrl) add('info', '資料請求用URLが未登録のためQRコードが表示されません。', 'settings');
+  // お支払い例
+  if (F.pay.show){
+    const lack = [['loan','借入額'],['down','頭金'],['rate','金利'],['years','返済期間'],['monthly','月々の金額']].filter(([k]) => isBlank(F.pay[k])).map(x => x[1]);
+    if (lack.length) add('err', `月々のお支払い例を表示する場合は借入条件が必須です(未入力:${lack.join('・')})。`, null, 't4');
+  }
+  // その他の未入力
+  const others = FIELDS.filter(([k]) => !['price','layout','area'].includes(k) && isBlank(p[k])).map(f => f[1].replace(/\(.*\)/, ''));
+  if (others.length) add('warn', `未入力の物件項目があります(チラシに仮表示が入ります):${others.join('、')}`, null, 't2');
+  const sy = F.seiyaku; if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
+  const empty = F.slots.filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
+  if (!F.floorplan) add('warn', '間取り図が未設定です。', null, 't1');
+  if (!F.copy.sub || !F.copy.main) add('warn', 'キャッチコピーが未入力です。', null, 't5');
+  // 使用制限語
+  ngHits().forEach(h => add('err', `${h.name}に使用が制限される言葉「${h.word}」があります。言い換え案:${h.alt.join(' / ')}`, {ng:h}));
+  // レイアウト
+  if (layoutInfo.infoOverflow || layoutInfo.pageOverflow || layoutInfo.fitFail.length) add('err', 'レイアウトがA4に収まっていません。プレビュー上部の警告を確認してください。');
+  if (layoutInfo.renoTotal > layoutInfo.renoShown) add('info', `リノベーション項目は${layoutInfo.renoTotal}件中${layoutInfo.renoShown}件を表示しています。`, null, 't2');
+  if (layoutInfo.photoH < 280) add('info', `A4に収めるため写真エリアを${layoutInfo.photoH}pxに下げています。`);
+  if (!out.some(o => o.lv !== 'info')) add('ok', '必須表示・表現ルールのチェックはすべてOKです。');
+  lastChecks = out;
+  // chip & tab dots
+  const ne = out.filter(o => o.lv === 'err').length, nw = out.filter(o => o.lv === 'warn').length;
+  const chip = $('#checkChip'); chip.className = 'chip ' + (ne ? 'err' : nw ? 'warn' : 'ok');
+  chip.textContent = ne ? `要修正 ${ne}件` + (nw ? `・注意 ${nw}件` : '') : nw ? `注意 ${nw}件` : 'チェック OK';
+  $$('#tabs button').forEach(b => { const t = b.dataset.tab; const lv = out.filter(o => o.tab === t).map(o => o.lv); b.querySelector('.dot')?.remove();
+    if (lv.includes('err') || lv.includes('warn')) b.insertAdjacentHTML('beforeend', `<span class="dot ${lv.includes('err') ? 'err' : ''}"></span>`); });
+  const icon = {err:'!', warn:'△', info:'i', ok:'✓'};
+  $('#checkList').innerHTML = out.map((o, i) => `<li class="${o.lv}"><span class="ic">${icon[o.lv]}</span><span>${esc(o.msg)}</span>${o.fix && o.fix.ng ? `<button class="small" data-fix="${i}">「${esc(o.fix.ng.alt[0])}」に置換</button>` : o.fix === 'settings' ? `<button class="small" data-fix="${i}">設定を開く</button>` : o.tab ? `<button class="small" data-fix="${i}">入力へ</button>` : ''}</li>`).join('');
+}
+$('#checkList').addEventListener('click', e => {
+  const b = e.target.closest('[data-fix]'); if (!b) return; const o = lastChecks[+b.dataset.fix];
+  if (o.fix && o.fix.ng){ const h = o.fix.ng; const alt = h.alt[0].startsWith('(') ? '' : h.alt[0];
+    if (h.path.startsWith('reno.')){ const i = +h.path.split('.')[1]; F.reno[i] = F.reno[i].split(h.word).join(alt); } else setPath(F, h.path, (getPath(F, h.path) || '').split(h.word).join(alt));
+    touch(); syncInputs(); render(); toast('置き換えました。文章が自然か確認してください'); return; }
+  if (o.fix === 'settings') return openSettings();
+  if (o.tab) showTab(o.tab);
+});
+$('#checkChip').addEventListener('click', () => showTab('t6'));
+
+/* ================= save / load ================= */
+function flyerTitle(f){ const p = f.prop; return [p.mansion || '(マンション名未入力)', p.room ? p.room + '号室' : ''].filter(Boolean).join(' '); }
+let saveTimer = null;
+function touch(){ F.updatedAt = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
+async function saveNow(){ try { await DB.put(clone(F)); LS.set('tonai-last', F.id); } catch(e){ console.error(e); toast('保存に失敗しました:' + e.message); } }
+async function openFlyer(id){ const f = await DB.get(id); if (!f) return toast('チラシが見つかりません'); F = Object.assign(newFlyer(), f); LS.set('tonai-last', F.id); refreshAll(); }
+function refreshAll(){ zuPages = []; showZuPages(); $('#zuStatus').className = 'status'; showFpPrev(); syncInputs(); renderPhotoPanel(); renderCopyOpts(); render(); }
+async function renderList(){
+  const all = (await DB.all()).sort((a, b) => b.updatedAt - a.updatedAt);
+  $('#listBody').innerHTML = all.map(f => `<tr><td><b>${esc(flyerTitle(f))}</b>${f.id === F.id ? ' <span class="hint">(編集中)</span>' : ''}</td><td>${isBlank(f.prop.price) ? '-' : fmtMan(f.prop.price) + '万円'}</td><td>${new Date(f.updatedAt).toLocaleString('ja-JP')}</td>
+    <td style="white-space:nowrap"><button class="small" data-act="open" data-id="${f.id}">開く</button> <button class="small" data-act="dup" data-id="${f.id}">複製</button> <button class="small" data-act="same" data-id="${f.id}">同じマンションで新規</button> <button class="small" data-act="del" data-id="${f.id}">削除</button></td></tr>`).join('') || '<tr><td colspan="4" class="hint">保存されたチラシはありません。</td></tr>';
+}
+function duplicate(src, sameBuildingOnly){
+  const d = Object.assign(clone(src), {id:uid(), createdAt:Date.now(), updatedAt:Date.now()});
+  if (sameBuildingOnly){
+    const keep = {mansion:src.prop.mansion, built:src.prop.built, units:src.prop.units};
+    d.prop = Object.assign(newFlyer().prop, keep); d.reno = []; d.photos = []; d.slots = [null, null, null, null]; d.floorplan = ''; d.pay = newFlyer().pay; d.copyOptions = [];
+  }
+  d.expiry = endOfMonth();
+  return d;
+}
+$('#listBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'open'){ await openFlyer(id); closeModals(); }
+  else if (act === 'dup' || act === 'same'){ const src = await DB.get(id); F = duplicate(src, act === 'same'); await saveNow(); refreshAll(); closeModals(); toast(act === 'same' ? '同じマンションの新しいチラシを作りました' : '複製しました'); }
+  else if (act === 'del'){ if (!confirm('このチラシを削除します。元に戻せません。よろしいですか?')) return; await DB.del(id); if (id === F.id){ F = newFlyer(); refreshAll(); } renderList(); }
+});
+$('#btnList').addEventListener('click', async () => { await saveNow(); await renderList(); $('#mList').classList.add('show'); });
+$('#btnNew').addEventListener('click', async () => { await saveNow(); F = newFlyer(); refreshAll(); toast('新しいチラシを作成しました'); });
+$('#btnDup').addEventListener('click', async () => { await saveNow(); F = duplicate(F, false); await saveNow(); refreshAll(); toast('複製しました(保存一覧から元のチラシも開けます)'); });
+
+/* ================= settings ================= */
+function openSettings(){
+  $$('[data-set]').forEach(el => el.value = settings[el.dataset.set] || '');
+  $('#logoPrev').innerHTML = settings.logo ? `<img src="${imgURL(settings.logo)}" style="max-width:100%;max-height:100%">` : '<span class="hint">なし</span>';
+  buildSwatches(); $('#mSettings').classList.add('show');
+}
+function buildSwatches(){
+  const mk = (box, list, key) => { $(box).innerHTML = list.map(c => `<span class="sw ${settings[key].toUpperCase() === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></span>`).join('') + `<input type="color" value="${settings[key]}" data-key="${key}" title="その他の色">`;
+    $(box).onclick = e => { const s = e.target.closest('.sw'); if (s){ settings[key] = s.dataset.c; saveSettings(); buildSwatches(); } };
+    $(box).querySelector('input').oninput = e => { settings[key] = e.target.value.toUpperCase(); saveSettings(); }; };
+  mk('#swMain', MAIN_COLORS, 'mainColor'); mk('#swAccent', ACCENT_COLORS, 'accentColor');
+}
+function saveSettings(){ LS.set('tonai-settings', settings); applyColors(); render(); }
+$$('[data-set]').forEach(el => el.addEventListener('input', () => { settings[el.dataset.set] = el.value.trim(); saveSettings(); }));
+$('#btnLogo').addEventListener('click', () => $('#fileLogo').click());
+$('#fileLogo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; settings.logo = await shrinkImage(await readFile(f), 480, 'image/png'); e.target.value = ''; saveSettings(); openSettings(); });
+$('#btnLogoDel').addEventListener('click', () => { settings.logo = ''; saveSettings(); openSettings(); });
+$('#btnSettings').addEventListener('click', openSettings);
+function closeModals(){ $$('.modal').forEach(m => m.classList.remove('show')); }
+$$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+/* ================= print / pdf ================= */
+function preflight(){
+  const p = F.prop;
+  if (isBlank(p.layout) || isBlank(p.area)){ if (!confirm('主役物件の「間取り」または「専有面積」が未入力です。\nチラシには仮表示([○LDK] など)のまま出力されます。このまま出力しますか?')) return false; }
+  const errs = lastChecks.filter(o => o.lv === 'err');
+  if (errs.length && !confirm('次の項目を修正してください:\n\n・' + errs.map(e => e.msg).join('\n・') + '\n\nこのまま出力しますか?')) return false;
+  return true;
+}
+function doPrint(asPdf){
+  render();
+  if (!preflight()) return;
+  const pa = $('#printArea'); pa.innerHTML = '';
+  const clone = $('#page').cloneNode(true); clone.removeAttribute('id');
+  clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+  pa.appendChild(clone);
+  const old = document.title;
+  document.title = `棟内チラシ_${(F.prop.mansion || '').replace(/[\\/:*?"<>|]/g, '')}${F.prop.room ? '_' + F.prop.room : ''}`;
+  if (asPdf) toast('印刷画面の「送信先(プリンター)」で「PDFに保存」を選んでください', 5000);
+  setTimeout(() => { window.print(); document.title = old; }, asPdf ? 400 : 50);
+}
+$('#btnPrint').addEventListener('click', () => doPrint(false));
+$('#btnPdf').addEventListener('click', () => doPrint(true));
+
+/* ================= sample ================= */
+$('#btnSample').addEventListener('click', () => {
+  Object.assign(F.prop, {mansion:'グランシティ桜ヶ丘', room:'502', floor:5, layout:'3LDK', area:72.45, ldk:18.2, balcony:10.8, direction:'南', price:4980, kanri:15800, shuzen:12400, built:'2004年9月', units:86, status:'空室', delivery:'即時'});
+  F.reno = ['システムキッチン新規交換', 'ユニットバス新規交換', '温水洗浄便座付トイレ', '全室フローリング張替え', 'クロス全面張替え', '給湯器交換(2025年)'];
+  F.torihiki = '媒介';
+  Object.assign(F.seiyaku, {layout:'4LDK', area:104.24, floor:3, price:6380});
+  Object.assign(F.pay, {show:true, loan:4480, down:500, rate:0.8, years:35, rateType:'変動金利'});
+  const P = 4480*10000, r = 0.008/12, n = 420; F.pay.monthly = Math.ceil(P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1)/1000)/10;
+  F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.main = F.copyOptions[0].main;
+  touch(); syncInputs(); renderCopyOpts(); render(); toast('サンプル値を入れました');
+});
+
+/* ================= init ================= */
+(async function init(){
+  buildPropFields(); applyColors();
+  const last = LS.get('tonai-last', null);
+  if (last){ try { const f = await DB.get(last); if (f) F = Object.assign(newFlyer(), f); } catch(e){} }
+  refreshAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+  window.addEventListener('resize', applyZoom);
+  $('#zoom').addEventListener('change', applyZoom);
+})();
+</script>
+</body>
+</html>

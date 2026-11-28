@@ -6,3 +6,5 @@ exclude:
   - README.md
   - instagram
   - flyer
+  - tonai-flyer
+  - tonai-form/README.md
