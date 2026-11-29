@@ -204,8 +204,8 @@ footer a{color:#fff}
           </div>
           <div class="f-row" data-req>
             <label class="f-label" for="address">物件の所在地<span class="req">必須</span></label>
-            <input type="text" id="address" name="address" placeholder="例）大阪市旭区新森6丁目">
-            <span class="f-note">町名・丁目までで大丈夫です</span>
+            <input type="text" id="address" name="address" placeholder="例）大阪市旭区新森6-3-25 エクセレント新森101号室">
+            <span class="f-note">正確な査定のため、<strong>番地・建物名・部屋番号まで正確に</strong>ご入力ください</span>
             <span class="err">所在地を入力してください</span>
           </div>
           <div class="f-row">
@@ -233,22 +233,22 @@ footer a{color:#fff}
           </div>
 
           <p class="f-sec">訪問のご希望日時</p>
-          <p class="f-lead">受付 10:00〜17:00 ／ 火曜・水曜は定休日です。<br>ご希望に添えない場合は、担当者からお電話で調整いたします。</p>
+          <p class="f-lead">訪問時間は 10:00〜18:00（1時間ごと）です。<br>火曜・水曜は定休日のため、ご予約いただけません。<br>ご希望に添えない場合は、担当者からお電話で調整いたします。</p>
           <div class="f-row" data-req data-type="date">
             <span class="f-label">第1希望<span class="req">必須</span></span>
             <div class="dt">
-              <input type="date" id="date1" name="date1" aria-label="第1希望日">
-              <select id="time1" name="time1" aria-label="第1希望の時間帯"><option>10:00〜12:00</option><option>12:00〜14:00</option><option>14:00〜17:00</option></select>
+              <select id="date1" name="date1" aria-label="第1希望日"><option value="">日付を選択</option></select>
+              <select id="time1" name="time1" aria-label="第1希望の時間帯"><option>10:00〜11:00</option><option>11:00〜12:00</option><option>12:00〜13:00</option><option>13:00〜14:00</option><option>14:00〜15:00</option><option>15:00〜16:00</option><option>16:00〜17:00</option><option>17:00〜18:00</option></select>
             </div>
-            <span class="err">日付を選んでください（火曜・水曜は定休日です）</span>
+            <span class="err">ご希望の日付を選んでください</span>
           </div>
           <div class="f-row" data-type="date">
             <span class="f-label">第2希望<span class="opt">任意</span></span>
             <div class="dt">
-              <input type="date" id="date2" name="date2" aria-label="第2希望日">
-              <select id="time2" name="time2" aria-label="第2希望の時間帯"><option value="">時間帯</option><option>10:00〜12:00</option><option>12:00〜14:00</option><option>14:00〜17:00</option></select>
+              <select id="date2" name="date2" aria-label="第2希望日"><option value="">日付を選択</option></select>
+              <select id="time2" name="time2" aria-label="第2希望の時間帯"><option value="">時間帯</option><option>10:00〜11:00</option><option>11:00〜12:00</option><option>12:00〜13:00</option><option>13:00〜14:00</option><option>14:00〜15:00</option><option>15:00〜16:00</option><option>16:00〜17:00</option><option>17:00〜18:00</option></select>
             </div>
-            <span class="err">火曜・水曜は定休日です。別の日を選んでください</span>
+            <span class="err">別の日付を選んでください</span>
           </div>
           <div class="f-row">
             <label class="f-label" for="message">ご質問・ご要望<span class="opt">任意</span></label>
@@ -315,7 +315,20 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbwIa0_4c-VSH973crA39rEl
   // 日付：明日以降のみ選択可
   const t = new Date(); t.setDate(t.getDate() + 1);
   const min = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
-  ['date1', 'date2'].forEach(id => { document.getElementById(id).min = min; });
+  // 日付の選択肢：明日から60日分。火曜・水曜（定休日）は出さない
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  const pad = n => String(n).padStart(2, '0');
+  ['date1', 'date2'].forEach(id => {
+    const sel = document.getElementById(id);
+    for (let i = 1; i <= 60; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      if (d.getDay() === 2 || d.getDay() === 3) continue;
+      const o = document.createElement('option');
+      o.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      o.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+      sel.appendChild(o);
+    }
+  });
 
   const isClosed = v => { if (!v) return false; const d = new Date(v + 'T00:00:00').getDay(); return d === 2 || d === 3; };
 
