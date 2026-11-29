@@ -146,6 +146,26 @@ footer a{color:#fff}
 .shop p{margin:0;font-size:14px}
 .fn img{display:block;width:170px;height:auto;margin-bottom:8px}
 @media (max-width:640px){.logo img{width:160px}.shop{grid-template-columns:1fr}}
+
+/* calendar picker */
+.cal-field{position:relative;flex:1 1 200px}
+.cal-field .cal-display{cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230f3668' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:40px !important}
+.cal{position:absolute;left:0;top:calc(100% + 6px);z-index:20;width:320px;max-width:calc(100vw - 48px);background:#fff;border:2px solid var(--navy);border-radius:6px;box-shadow:0 8px 24px rgba(15,54,104,.18);padding:12px}
+.cal[hidden]{display:none}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head b{font-size:16px;color:var(--navy)}
+.cal-nav{width:36px;height:36px;border:1px solid #c5d2dc;border-radius:4px;background:#fff;color:var(--navy);font-size:18px;cursor:pointer;line-height:1}
+.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-wd{font-size:12px;font-weight:bold;color:#555;padding:4px 0}
+.cal-wd.sun{color:#d94a3d}.cal-wd.sat{color:#2f6db5}.cal-wd.off{color:#b8c2cb}
+.cal-day{height:38px;border:0;border-radius:4px;background:#eef4f8;color:#111;font-size:15px;font-family:inherit;cursor:pointer}
+.cal-day:hover{background:#d4e5ed}
+.cal-day.sun{color:#d94a3d}.cal-day.sat{color:#2f6db5}
+.cal-day.sel{background:var(--navy);color:#fff;font-weight:bold}
+.cal-day:disabled{background:transparent;color:#c9d1d8;cursor:default}
+.cal-day.off:disabled{text-decoration:line-through}
+.cal-note{margin:8px 0 0;font-size:12px;color:#666;text-align:center}
 </style>
 </head>
 <body>
@@ -308,7 +328,7 @@ footer a{color:#fff}
           <div class="f-row" data-req data-type="date">
             <span class="f-label">第1希望<span class="req">必須</span></span>
             <div class="dt">
-              <select id="date1" name="date1" aria-label="第1希望日"><option value="">日付を選択</option></select>
+              <div class="cal-field"><input type="text" class="cal-display" readonly placeholder="日付を選択" aria-label="第1希望日"><input type="hidden" class="dv" id="date1" name="date1"><div class="cal" hidden></div></div>
               <select id="time1" name="time1" aria-label="第1希望の時間帯"><option>10:00〜11:00</option><option>11:00〜12:00</option><option>12:00〜13:00</option><option>13:00〜14:00</option><option>14:00〜15:00</option><option>15:00〜16:00</option><option>16:00〜17:00</option><option>17:00〜18:00</option></select>
             </div>
             <span class="err">ご希望の日付を選んでください</span>
@@ -316,7 +336,7 @@ footer a{color:#fff}
           <div class="f-row" data-type="date">
             <span class="f-label">第2希望<span class="opt">任意</span></span>
             <div class="dt">
-              <select id="date2" name="date2" aria-label="第2希望日"><option value="">日付を選択</option></select>
+              <div class="cal-field"><input type="text" class="cal-display" readonly placeholder="日付を選択" aria-label="第2希望日"><input type="hidden" class="dv" id="date2" name="date2"><div class="cal" hidden></div></div>
               <select id="time2" name="time2" aria-label="第2希望の時間帯"><option value="">時間帯</option><option>10:00〜11:00</option><option>11:00〜12:00</option><option>12:00〜13:00</option><option>13:00〜14:00</option><option>14:00〜15:00</option><option>15:00〜16:00</option><option>16:00〜17:00</option><option>17:00〜18:00</option></select>
             </div>
             <span class="err">別の日付を選んでください</span>
@@ -423,19 +443,63 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbwIa0_4c-VSH973crA39rEl
   // 日付：明日以降のみ選択可
   const t = new Date(); t.setDate(t.getDate() + 1);
   const min = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
-  // 日付の選択肢：明日から60日分。火曜・水曜（定休日）は出さない
+  // 日付はカレンダーから選ぶ：明日〜60日後まで。火曜・水曜（定休日）は選べない
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
   const pad = n => String(n).padStart(2, '0');
-  ['date1', 'date2'].forEach(id => {
-    const sel = document.getElementById(id);
-    for (let i = 1; i <= 60; i++) {
-      const d = new Date(); d.setDate(d.getDate() + i);
-      if (d.getDay() === 2 || d.getDay() === 3) continue;
-      const o = document.createElement('option');
-      o.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-      o.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
-      sel.appendChild(o);
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const first = new Date(); first.setHours(0, 0, 0, 0); first.setDate(first.getDate() + 1);
+  const last = new Date(first); last.setDate(last.getDate() + 59);
+  const closed = d => d.getDay() === 2 || d.getDay() === 3;
+
+  document.querySelectorAll('.cal-field').forEach(fieldEl => {
+    const disp = fieldEl.querySelector('.cal-display');
+    const hid = fieldEl.querySelector('.dv');
+    const cal = fieldEl.querySelector('.cal');
+    let view = new Date(first.getFullYear(), first.getMonth(), 1);
+
+    function draw() {
+      const y = view.getFullYear(), m = view.getMonth();
+      const canPrev = new Date(y, m, 1) > new Date(first.getFullYear(), first.getMonth(), 1);
+      const canNext = new Date(y, m + 1, 1) <= last;
+      let html = '<div class="cal-head"><button type="button" class="cal-nav" data-nav="-1"' + (canPrev ? '' : ' disabled') + ' aria-label="前の月">‹</button>'
+        + '<b>' + y + '年' + (m + 1) + '月</b>'
+        + '<button type="button" class="cal-nav" data-nav="1"' + (canNext ? '' : ' disabled') + ' aria-label="次の月">›</button></div><div class="cal-grid">';
+      WD.forEach((w, i) => { html += '<span class="cal-wd' + (i === 0 ? ' sun' : i === 6 ? ' sat' : (i === 2 || i === 3) ? ' off' : '') + '">' + w + '</span>'; });
+      for (let i = 0; i < new Date(y, m, 1).getDay(); i++) html += '<span></span>';
+      const days = new Date(y, m + 1, 0).getDate();
+      for (let d = 1; d <= days; d++) {
+        const dt = new Date(y, m, d);
+        const off = closed(dt);
+        const ng = off || dt < first || dt > last;
+        const cls = 'cal-day' + (dt.getDay() === 0 ? ' sun' : dt.getDay() === 6 ? ' sat' : '') + (off ? ' off' : '') + (hid.value === iso(dt) ? ' sel' : '');
+        html += '<button type="button" class="' + cls + '" data-d="' + iso(dt) + '"' + (ng ? ' disabled' : '') + (off ? ' title="定休日"' : '') + '>' + d + '</button>';
+      }
+      html += '</div><p class="cal-note">火曜・水曜は定休日のため選べません</p>';
+      cal.innerHTML = html;
     }
+
+    function open() {
+      document.querySelectorAll('.cal').forEach(c => { if (c !== cal) c.hidden = true; });
+      if (hid.value) { const s = new Date(hid.value + 'T00:00:00'); view = new Date(s.getFullYear(), s.getMonth(), 1); }
+      draw(); cal.hidden = false;
+    }
+    disp.addEventListener('click', () => (cal.hidden ? open() : (cal.hidden = true)));
+    disp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    cal.addEventListener('click', e => {
+      e.stopPropagation();
+      const nav = e.target.closest('[data-nav]');
+      if (nav) { view = new Date(view.getFullYear(), view.getMonth() + Number(nav.dataset.nav), 1); draw(); return; }
+      const b = e.target.closest('.cal-day');
+      if (!b || b.disabled) return;
+      const s = new Date(b.dataset.d + 'T00:00:00');
+      hid.value = b.dataset.d;
+      disp.value = (s.getMonth() + 1) + '月' + s.getDate() + '日（' + WD[s.getDay()] + '）';
+      cal.hidden = true;
+      fieldEl.closest('.f-row').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.cal-field')) document.querySelectorAll('.cal').forEach(c => { c.hidden = true; });
   });
 
   const isClosed = v => { if (!v) return false; const d = new Date(v + 'T00:00:00').getDay(); return d === 2 || d === 3; };
@@ -443,7 +507,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbwIa0_4c-VSH973crA39rEl
   function check(row) {
     const type = row.dataset.type;
     const required = row.hasAttribute('data-req');
-    const input = row.querySelector('input:not([type=hidden]), select, textarea');
+    const input = type === 'date' ? row.querySelector('input.dv') : row.querySelector('input:not([type=hidden]), select, textarea');
     const v = (input.value || '').trim();
     let ok = true;
     if (type === 'check') ok = input.checked;
