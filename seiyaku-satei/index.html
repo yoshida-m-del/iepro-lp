@@ -140,13 +140,20 @@ footer a{color:#fff}
   .sticky .s-form{background:var(--navy);color:#fff}
   body{padding-bottom:56px}
 }
+.logo img{display:block;width:200px;height:auto}
+.photo{display:block;width:100%;height:auto;border-radius:6px}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+.shop p{margin:0;font-size:14px}
+.fn img{display:block;width:170px;height:auto;margin-bottom:8px}
+@media (max-width:640px){.logo img{width:160px}.shop{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
 <header class="hd">
   <div class="wrap">
-    <a class="logo" href="#top"><small>IE PRO REAL ESTATE</small><b>いえプロ不動産</b></a>
+    <!-- 画像の元ファイル：G:共有ドライブ５０｜不動産事業部１３｜ロゴ・写真素材 の いえプロ不動産ロゴ/横組み_ブルー@4x.png・横組み_ホワイト@4x.png、スタッフ・事務所写真/image/250227_image_088.jpg（相談シーン）・office/250227_office_001.jpg（店舗外観） -->
+    <a class="logo" href="#top"><img src="images/logo-blue.png" alt="いえプロ不動産" width="200" height="33"></a>
     <a class="hd-tel" href="tel:0661851252"><b>06-6185-1252</b><small>10:00〜17:00（火・水定休）</small></a>
   </div>
 </header>
@@ -162,6 +169,11 @@ footer a{color:#fff}
       <div class="badges"><span>査定無料</span><span>売らなくてもOK</span><span>所要 約60分</span></div>
       <a class="btn" href="#form">無料 訪問査定を予約する</a>
     </div>
+  </section>
+
+  <!-- 写真：相談シーン -->
+  <section style="padding:40px 0 0">
+    <div class="wrap"><img class="photo" src="images/consult.jpg" alt="いえプロ不動産のスタッフがお客様のご相談に対応している様子" width="1200" height="600"></div>
   </section>
 
   <!-- 成約実績 -->
@@ -363,11 +375,27 @@ footer a{color:#fff}
     </div>
   </section>
 
+  <!-- 店舗のご案内 -->
+  <section class="grid">
+    <div class="wrap">
+      <p class="en">OFFICE</p>
+      <p class="h2">店舗のご案内</p>
+      <div class="shop">
+        <img class="photo" src="images/office.jpg" alt="いえプロ不動産 新森の店舗外観" width="1200" height="560">
+        <div>
+          <p style="font-size:17px;font-weight:bold;color:var(--navy);margin-bottom:8px">いえプロ不動産</p>
+          <p>〒535-0022<br>大阪府大阪市旭区新森6-3-25 エクセレント新森1階</p>
+          <p style="margin-top:8px">TEL <a href="tel:0661851252">06-6185-1252</a><br>受付 10:00〜17:00（火曜・水曜定休）</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
   <div class="wrap">
-    <p class="fn"><small>IE PRO REAL ESTATE</small><b>いえプロ不動産（株式会社Gハウス）</b></p>
+    <p class="fn"><img src="images/logo-white.png" alt="いえプロ不動産" width="170" height="28"><b>いえプロ不動産（株式会社Gハウス）</b></p>
     <p>〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階<br>
     TEL 06-6185-1252 ／ FAX 06-6185-1253 ／ 受付 10:00〜17:00（火曜・水曜定休）<br>
     宅地建物取引業者免許 国土交通大臣（1）第11002号<br>
