@@ -523,6 +523,16 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
     for (var j = 1; j <= 3; j++) { if (!$('#cal-' + j).hidden) renderCal(j); }
   }
   document.querySelectorAll('input[name=purpose]').forEach(function (r) { r.addEventListener('change', updatePurpose); });
+  // メールのボタンから ?purpose=view（内覧）/ ?purpose=visit（来店物件相談）付きで開いたら、その内容を選んだ状態にする
+  function presetPurpose() {
+    var m = /[?&]purpose=(view|visit)/.exec(location.search);
+    if (!m || purpose()) return;
+    var r = document.getElementById(m[1] === 'view' ? 'p-view' : 'p-visit');
+    if (r) { r.checked = true; updatePurpose(); }
+  }
+  presetPurpose();
+  // ブラウザが入力内容を復元して選択が外れる場合に備え、読み込み完了後にもう一度設定する
+  window.addEventListener('load', function () { setTimeout(presetPurpose, 0); });
 
   function setErr(id, msg) {
     var e = $('#err-' + id);
