@@ -47,7 +47,7 @@ function doPost(e) {
   try {
     const sheet = getSheet_();
     const row = COLUMNS.map(([label, key]) => {
-      if (label === '受付日時') return new Date();
+      if (label === '受付日時') return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'); // 日本時間で記録
       if (label === 'ご相談の種類') return CONSULT_TYPE;
       if (label === '対応状況') return '未対応';
       return clean_(p[key]);
