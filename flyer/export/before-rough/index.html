@@ -1,0 +1,57 @@
+<title>営業ラフ前のチラシ6案</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@700&family=Bebas+Neue&display=swap">
+<style>
+/* Layout: 営業さんのラフを組み込む前（11/26 最初のいえプロ仕様）の6案を、表・裏ペアで並べて見返す */
+:root{--bg:#ECEFF2;--surface:#fff;--ink:#1B2430;--muted:#5B6675;--line:#D5DBE2;--accent:#0F6E6A;--accent-soft:#D9EFEC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161B;--surface:#1B2128;--ink:#E6EAEF;--muted:#9AA5B3;--line:#2C343E;--accent:#58C4BA;--accent-soft:#1C3A38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161B;--surface:#1B2128;--ink:#E6EAEF;--muted:#9AA5B3;--line:#2C343E;--accent:#58C4BA;--accent-soft:#1C3A38;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:"Zen Maru Gothic",sans-serif;font-size:26px;margin:0;text-wrap:balance}
+.lead{color:var(--muted);margin:6px 0 0;max-width:68ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:20px;margin-top:22px}
+@media (max-width:620px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card header{display:flex;gap:12px;align-items:flex-start}
+.no{font-family:"Bebas Neue",sans-serif;font-size:30px;line-height:1;color:var(--accent);min-width:34px}
+.card h2{font-size:17px;margin:0}
+.card p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--bg);border-radius:8px;padding:12px}
+.pair figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.pair img{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:216/303;object-fit:cover;box-shadow:0 1px 2px rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.12);cursor:zoom-in}
+.pair figcaption{font-size:11px;color:var(--muted);letter-spacing:.1em}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(10,14,20,.88);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+</style>
+
+<div class="wrap">
+  <h1>営業ラフ前のチラシ6案</h1>
+  <p class="lead">営業さんのラフを組み込む前、最初にいえプロ不動産の仕様で仕上げた6案（2026年11月26日の版）です。各案ごとに内容も見せ方も違う状態です。画像をクリックすると拡大します。数字・QRコードは仮のものです。</p>
+  <main class="grid" id="grid"></main>
+</div>
+<div class="lb" id="lb" hidden><img id="lbimg" alt=""></div>
+
+<script>
+(function(){
+  var C=[['05','住み替えシミュレーション','子育て後の「広すぎる家」から問いかけ、売る・貸す・リフォームを比べる。'],
+    ['06','相続・空き家の相談','落ち着いた紺のトーンで、実家の悩みと制度のチェックリストを。'],
+    ['10','売り時診断チャート','YES/NOで進む診断で、最後までたどってもらう。'],
+    ['20','4コマ漫画','「高すぎる査定で売れ残る」よくある失敗を漫画で。'],
+    ['29','問いかけ1行だけ','余白をたっぷり取り、問いかけだけを置く。'],
+    ['30','数字だけで見せる','実績の数字を大きく並べる。数字は仮。']];
+  var g=document.getElementById('grid');
+  C.forEach(function(c,i){
+    var a='p'+String(i*2+1).padStart(2,'0')+'.jpg',b='p'+String(i*2+2).padStart(2,'0')+'.jpg';
+    var el=document.createElement('article');el.className='card';
+    el.innerHTML='<header><span class="no"></span><div><h2></h2><p></p></div></header><div class="pair"><figure><img alt=""><figcaption>表</figcaption></figure><figure><img alt=""><figcaption>裏</figcaption></figure></div>';
+    el.querySelector('.no').textContent=c[0];el.querySelector('h2').textContent=c[1];el.querySelector('p').textContent=c[2];
+    var im=el.querySelectorAll('img');im[0].src=a;im[0].alt=c[0]+' '+c[1]+' 表面';im[1].src=b;im[1].alt=c[0]+' '+c[1]+' 裏面';
+    g.appendChild(el);
+  });
+  var lb=document.getElementById('lb'),li=document.getElementById('lbimg');
+  g.addEventListener('click',function(e){if(e.target.tagName==='IMG'){li.src=e.target.src;li.alt=e.target.alt;lb.hidden=false;}});
+  lb.addEventListener('click',function(){lb.hidden=true;});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.hidden=true;});
+})();
+</script>

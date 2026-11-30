@@ -387,3 +387,696 @@ em{font-style:normal;color:var(--accent)}
 /* QRコード（予約フォームへ） */
 .qrimg{display:block;width:20mm;height:20mm;background:#fff}
 .d00 .qrbox .qrimg{width:18mm;height:18mm}
+
+/* =========================================================
+   00B 営業ラフ別案：親しみ型（白×オレンジ・太字ゴシック・黄色マーカー）
+   ========================================================= */
+.d00b{--or:#E2601C;--yl:#FFE45C;--cr:#FFF7EE;--ln:#F3D9C4;--fn:'Noto Sans JP',var(--f-gothic)}
+.sheet.d00b{background:#fff}
+.sheet.d00b.bk{background:var(--cr)}
+.d00b .topband{position:absolute;left:0;top:0;width:216mm;height:34mm;background:var(--or)}
+.d00b .topband .pad{top:13mm;display:flex;justify-content:space-between;align-items:center}
+.d00b .strip p{color:#fff;border-left-color:rgba(255,255,255,.5)}
+.d00b .local{font-family:var(--fn);font-weight:700;font-size:8.6pt;color:#fff;border:.4mm solid #fff;border-radius:99px;padding:1mm 4mm}
+.d00b .areaB{display:flex;align-items:center;gap:2.4mm;font-family:var(--fn);font-weight:900}
+.d00b .areaB .ar{font-size:21pt;color:#222;letter-spacing:.02em}
+.d00b .areaB .lim{font-size:14pt;color:#fff;background:var(--or);border-radius:2mm;padding:.4mm 3mm}
+.d00b .headB .pre{font-family:var(--fn);font-weight:700;font-size:11pt;color:var(--or)}
+.d00b .headB h1{font-family:var(--fn);font-weight:900;font-size:46pt;line-height:1.1;color:#222;letter-spacing:.02em;margin-top:1mm}
+.d00b .headB .boshu span{font-family:var(--fn);font-weight:900;font-size:44pt;line-height:1.15;color:var(--or);background:linear-gradient(transparent 62%,var(--yl) 62%)}
+.d00b .staffB{position:absolute;right:13mm;top:40mm;width:74mm;height:74mm;border-radius:50%;overflow:hidden;border:1.6mm solid var(--or);box-sizing:border-box}
+.d00b .staffB img{width:100%;height:100%;object-fit:cover;object-position:42% 28%}
+.d00b .bubbleB{position:absolute;right:60mm;top:101mm;background:#fff;border:.5mm solid var(--or);border-radius:4mm;padding:2mm 3.4mm;font-family:var(--fn);font-weight:700;font-size:8pt;line-height:1.45;color:#222;z-index:2}
+.d00b .typesB{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;text-align:center}
+.d00b .typesB>div{display:flex;flex-direction:column;align-items:center;gap:1.2mm;font-family:var(--fn);font-weight:700;font-size:9.6pt;color:#222}
+.d00b .typesB .ic{width:17mm;height:17mm;border-radius:50%;background:var(--cr);border:.4mm solid #F6C9A6;display:grid;place-items:center}
+.d00b .typesB svg{width:9mm;height:9mm;fill:none;stroke:var(--or);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.d00b .consB{border:.6mm solid var(--or);border-radius:3mm;background:var(--cr);padding:6mm 5mm 3mm}
+.d00b .consB .tab{position:absolute;left:5mm;top:-3.4mm;background:var(--or);color:#fff;font-family:var(--fn);font-weight:700;font-size:9pt;padding:.8mm 4mm;border-radius:99px}
+.d00b .consB .cons{columns:2;column-gap:5mm}
+.d00b .consB .cons li{break-inside:avoid;border-bottom-color:var(--ln);font-size:7.3pt;color:#222}
+.d00b .cons li::before{color:var(--or)}
+.d00b .askB{text-align:center}
+.d00b .askB h2{font-family:var(--fn);font-weight:700;font-size:13.5pt;color:#222;letter-spacing:.02em}
+.d00b .askB em{font-size:20pt;font-weight:900;color:#222;background:linear-gradient(transparent 60%,var(--yl) 60%);padding:0 1mm}
+.d00b .askB .sub{font-size:7.2pt;color:#555;margin-top:1mm}
+.d00b .waysB{display:grid;grid-template-columns:1fr 1fr auto;gap:3mm;align-items:stretch}
+.d00b .waysB>div:not(.badges){border:.4mm solid var(--ln);border-radius:2.4mm;overflow:hidden;background:#fff;display:grid;grid-template-columns:24mm 1fr;grid-template-rows:1fr 1fr;align-items:center}
+.d00b .waysB img{grid-row:1/3;width:24mm;height:22mm;object-fit:cover}
+.d00b .waysB .who{font-size:7pt;color:#666;padding:0 3mm;align-self:end}
+.d00b .waysB h3{font-family:var(--fn);font-weight:900;font-size:15pt;color:var(--or);padding:0 3mm;align-self:start;letter-spacing:.06em}
+.d00b .badges span{width:16mm;height:16mm;background:var(--or);color:#fff;font-family:var(--fn);font-size:8.4pt;border:.6mm solid #fff;box-shadow:0 0 0 .4mm var(--or)}
+.d00b .fc{top:236mm;background:#fff;border-top:1.6mm solid var(--or)}
+.d00b .fc .main{top:4mm;display:flex;justify-content:space-between;align-items:center}
+.d00b .fc .msg{font-family:var(--fn);font-weight:700;font-size:9.4pt;color:#222}
+.d00b .telB{display:inline-flex;align-items:center;gap:2.4mm;background:var(--or);border-radius:2.4mm;padding:1.2mm 5mm;margin-top:1.4mm}
+.d00b .telB .ic svg{width:7mm;height:7mm;color:#fff;display:block}
+.d00b .telB .no{font-family:var(--fn);font-weight:900;font-size:26pt;color:#fff;letter-spacing:.02em;line-height:1.1}
+.d00b .fc .hours{font-size:7.4pt;color:#444;margin-top:1mm}
+.d00b .qrbox{display:flex;align-items:center;gap:2mm;border:.5mm solid var(--or);border-radius:2mm;padding:2mm 3mm;background:#fff}
+.d00b .qrbox p{font-size:6.8pt;font-weight:700;color:#222;text-align:center;line-height:1.45}
+.d00b .qrbox .qrimg{width:18mm;height:18mm}
+.d00b .fc .company{top:33mm;border-top-color:#EEE}
+.d00b .fc .company .info{color:#555}
+.d00b .fc .company .info b{color:#222}
+.d00b .bhB{text-align:center}
+.d00b .bhB .pill{display:inline-block;background:var(--or);color:#fff;font-family:var(--fn);font-weight:700;font-size:9pt;padding:.8mm 5mm;border-radius:99px}
+.d00b .bhB h2{font-family:var(--fn);font-weight:900;font-size:20pt;line-height:1.35;margin-top:2.4mm;color:#222}
+.d00b .bhB em{color:var(--or);background:linear-gradient(transparent 62%,var(--yl) 62%)}
+.d00b .stepsB{display:grid;grid-template-columns:1fr 7mm 1fr 7mm 1fr;align-items:center}
+.d00b .stepsB>div{position:relative;background:#fff;border:.5mm solid var(--ln);border-radius:3mm;height:38mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4mm}
+.d00b .stepsB .n{position:absolute;left:-1.6mm;top:-2.4mm;width:8mm;height:8mm;border-radius:50%;background:var(--or);color:#fff;font-family:var(--fn);font-weight:900;font-size:11pt;display:grid;place-items:center}
+.d00b .stepsB svg{width:15mm;height:12.5mm}
+.d00b .stepsB p{font-family:var(--fn);font-weight:700;font-size:9.6pt;line-height:1.4;color:#333}
+.d00b .stepsB b{font-size:13pt;font-weight:900;color:#222;background:linear-gradient(transparent 60%,var(--yl) 60%)}
+.d00b .stepsB small{display:block;font-size:8pt;color:var(--or)}
+.d00b .stepsB .ar{color:var(--or);font-size:13pt;text-align:center}
+.d00b .moreB{display:flex;align-items:center;gap:2.4mm;font-size:7.4pt}
+.d00b .moreB b{color:#fff;background:var(--or);padding:.6mm 2.4mm;border-radius:1mm;font-family:var(--fn)}
+.d00b .moreB span{background:#fff;border:.3mm solid var(--ln);padding:.6mm 2.4mm;border-radius:1mm}
+.d00b .dataB{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.d00b .dataB .box{background:#fff;border:.4mm solid var(--ln);border-radius:3mm;overflow:hidden;padding-bottom:3mm}
+.d00b .dataB .bar{background:var(--or);color:#fff;font-family:var(--fn);font-weight:700;font-size:7.8pt;text-align:center;padding:1.4mm 2mm;margin-bottom:1mm}
+.d00b .dataB .chart{width:calc(100% - 8mm);margin:1mm 4mm 0;height:27mm}
+.d00b .dataB .loan{padding:0 4mm}
+.d00b .loan .a .num{color:#222}
+.d00b .loan .diff{background:var(--or);color:#fff;border-radius:2mm}
+.d00b .loan .diff .num{color:var(--yl)}
+.d00b .patB .pt{font-family:var(--fn);font-weight:900;font-size:11pt;color:#222;border-left:1.4mm solid var(--or);padding-left:2.4mm;margin-bottom:2mm}
+.d00b .g2>div{background:#fff;border:.4mm solid var(--ln);border-radius:3mm;padding:2.6mm 3.6mm}
+.d00b .g2 .who{color:var(--or);font-weight:700}
+.d00b .g2 h3{font-family:var(--fn);font-weight:700}
+.d00b .g2 .t{color:#555}
+.d00b .cta{position:absolute;left:0;right:0;top:194mm;bottom:0;background:var(--or);color:#fff}
+.d00b .cta .left{position:absolute;left:13mm;right:76mm;top:8mm}
+.d00b .cta .dk{font-family:var(--fn);font-weight:700;font-size:11pt}
+.d00b .cta h2{font-family:var(--fn);font-weight:900;font-size:19pt;line-height:1.3}
+.d00b .cta em{color:var(--yl)}
+.d00b .cta .row{display:flex;justify-content:space-between;align-items:flex-start;gap:4mm;margin-top:3mm}
+.d00b .telW{display:inline-flex;align-items:center;gap:2mm;background:#fff;border-radius:2.4mm;padding:1.2mm 4mm}
+.d00b .telW .ic svg{width:6.5mm;height:6.5mm;color:var(--or);display:block}
+.d00b .telW .no{font-family:var(--fn);font-weight:900;font-size:22pt;color:var(--or);line-height:1.1}
+.d00b .cta .hours{font-size:6.8pt;color:#FFE9D9;margin-top:1mm}
+.d00b .cta .qr p{color:#FFE9D9}
+.d00b .cta .badges{margin-top:2.4mm}
+.d00b .cta .badges span{width:14mm;height:14mm;background:var(--yl);color:#7A3410;font-size:7.4pt;border:none;box-shadow:none}
+.d00b .cta .co{margin-top:3mm;font-size:6.2pt;color:#FFE9D9;line-height:1.7;border-top:.3mm solid rgba(255,255,255,.35);padding-top:1.6mm}
+
+/* =========================================================
+   00C 営業ラフ別案：信頼型（スタッフ集合写真×ネイビー・すっきりしたゴシック）
+   ========================================================= */
+.d00c{--sky:#E8EFF5;--nv:#1F3346;--bl:#3E6582;--or:#D2691E;--fn:'Noto Sans JP',var(--f-gothic)}
+.sheet.d00c{background:#fff}
+.d00c .fadeC{position:absolute;left:0;top:0;width:216mm;height:152mm;background:linear-gradient(180deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,0) 17%,rgba(255,255,255,0) 68%,#fff 100%)}
+.d00c .areaC{position:absolute;right:13mm;top:14mm;background:var(--nv);color:#fff;font-family:var(--fn);font-weight:700;font-size:10pt;padding:1.4mm 4mm;letter-spacing:.06em}
+.d00c .cardC{position:absolute;left:13mm;top:108mm;width:118mm;background:#fff;padding:5mm 6mm;box-shadow:0 1mm 4mm rgba(31,51,70,.18);border-top:1.4mm solid var(--nv)}
+.d00c .cardC .pre{font-family:var(--fn);font-weight:700;font-size:9.6pt;color:var(--bl)}
+.d00c .cardC h1{font-family:var(--fn);font-weight:900;font-size:36pt;line-height:1.15;color:var(--nv);margin-top:1.4mm}
+.d00c .cardC em{color:var(--or)}
+.d00c .seal{right:13mm;top:118mm;width:28mm;height:28mm;background:var(--nv);color:#fff;border:.6mm solid #fff}
+.d00c .capC{position:absolute;right:13mm;top:152mm;font-size:7.4pt;color:var(--bl);font-weight:700;font-family:var(--fn)}
+.d00c .midC{display:grid;grid-template-columns:72mm 1fr;gap:6mm}
+.d00c .midC .types div{padding:2.4mm 2mm}
+.d00c .types div{background:var(--sky)}
+.d00c .ttl{background:var(--nv);color:#fff;font-family:var(--fn);font-weight:700;font-size:8.6pt;padding:1mm 3mm;margin-bottom:1mm}
+.d00c .cons li{font-size:7.3pt;padding:.3mm 0;border-bottom-color:#D9E3EC}
+.d00c .cons li::before{color:var(--bl)}
+.d00c .askC h2{font-family:var(--fn);font-weight:700;font-size:13pt;color:var(--nv)}
+.d00c .askC em{background:var(--nv);color:#fff;padding:0 1.6mm;margin:0 .6mm}
+.d00c .askC .sub{font-size:7pt;color:#555;margin-top:.8mm}
+.d00c .ways{margin:0}
+.d00c .ways .w0,.d00c .ways .w1{padding:1.6mm 3.4mm;color:#fff}
+.d00c .ways .w0{background:var(--nv)}
+.d00c .ways .w1{background:var(--bl)}
+.d00c .ways .who{color:rgba(255,255,255,.8)}
+.d00c .ways h3{font-family:var(--fn);font-size:13pt}
+.d00c .badges span{width:13mm;height:13mm;background:#fff;border:.4mm solid var(--nv);color:var(--nv);font-size:7.2pt}
+.d00c .fc{top:241mm;background:var(--nv)}
+.d00c .fc .main{top:4mm}
+.d00c .msg{color:#fff;font-family:var(--fn);font-size:8.8pt}
+.d00c .tel{align-items:center;gap:2mm}
+.d00c .tel .ic svg{width:6.5mm;height:6.5mm;color:#fff;display:block}
+.d00c .tel .no{color:#fff;font-family:var(--fn);font-weight:900;font-size:24pt}
+.d00c .fc .hours,.d00c .fc .qr p,.d00c .cta .hours,.d00c .cta .qr p{color:#C9D2DB}
+.d00c .fc .company{top:32mm}
+.d00c .bshadeC{position:absolute;left:0;top:0;width:216mm;height:50mm;background:linear-gradient(90deg,rgba(31,51,70,.93),rgba(31,51,70,.72))}
+.d00c .bhC{color:#fff}
+.d00c .bhC .pre{font-family:var(--fn);font-weight:700;font-size:9pt;color:#C9D8E6;letter-spacing:.1em}
+.d00c .bhC h2{font-family:var(--fn);font-weight:900;font-size:17pt;line-height:1.4;margin-top:1.6mm}
+.d00c .bhC em,.d00c .cta em{color:#FFB37A}
+.d00c .stepsC{counter-reset:c;display:flex;flex-direction:column;gap:3mm}
+.d00c .stepsC li{display:grid;grid-template-columns:9mm 13mm 1fr;align-items:center;gap:2mm;background:var(--sky);padding:2.6mm 3mm;border-left:1.2mm solid var(--bl)}
+.d00c .stepsC li::before{counter-increment:c;content:"0" counter(c);font-family:var(--fn);font-weight:900;font-size:15pt;color:var(--bl)}
+.d00c .stepsC li:last-child{border-left-color:var(--or)}
+.d00c .stepsC li:last-child::before{color:var(--or)}
+.d00c .stepsC svg{width:13mm;height:11mm}
+.d00c .stepsC b{display:block;font-family:var(--fn);font-weight:700;font-size:9.6pt;color:var(--nv)}
+.d00c .stepsC span{font-size:7.2pt;color:#555}
+.d00c .moreC{border:.3mm solid #D9E3EC;padding:2mm 3mm}
+.d00c .moreC .lb{font-family:var(--fn);font-weight:700;font-size:8pt;color:var(--bl)}
+.d00c .moreC p{font-size:7pt;color:#444;line-height:1.6}
+.d00c .rcolC{display:flex;flex-direction:column;gap:3mm}
+.d00c .rcolC .box{background:var(--sky);padding:3mm 4mm}
+.d00c .rcolC .box.dk{background:var(--nv);color:#fff}
+.d00c .rcolC .ct{color:var(--nv);font-family:var(--fn)}
+.d00c .rcolC .chart{height:26mm}
+.d00c .dk .ct{color:#fff}
+.d00c .dk .loan .r{color:#C9D2DB}
+.d00c .dk .loan .a .num{color:#fff}
+.d00c .dk .loan .arr{color:#FFB37A}
+.d00c .dk .loan .diff{background:#fff;color:var(--nv)}
+.d00c .dk .loan .diff .num{color:var(--or)}
+.d00c .patC .pt{font-family:var(--fn);font-weight:700;font-size:10pt;color:var(--nv);margin-bottom:2mm;border-bottom:.4mm solid var(--nv);padding-bottom:1mm}
+.d00c .g2>div{background:#fff;border:.3mm solid #D9E3EC;border-top:1mm solid var(--bl);padding:2.4mm 3.4mm}
+.d00c .g2 .p1{border-top-color:var(--or)}
+.d00c .g2 .who{color:var(--bl);font-weight:700}
+.d00c .g2 .t{color:#555}
+.d00c .cta{position:absolute;left:0;right:0;top:188mm;bottom:0;background:var(--nv);color:#fff}
+.d00c .cta .right{position:absolute;left:80mm;right:13mm;top:9mm}
+.d00c .cta .dk{font-family:var(--fn);font-weight:700;font-size:10.5pt;color:#C9D8E6}
+.d00c .cta h2{font-family:var(--fn);font-weight:900;font-size:18pt;line-height:1.3}
+.d00c .cta .row{display:flex;justify-content:space-between;align-items:flex-start;gap:4mm;margin-top:3mm}
+.d00c .cta .badges{margin-top:2mm}
+.d00c .cta .badges span{background:transparent;border:.3mm solid #FFB37A;color:#fff}
+.d00c .cta .co{margin-top:3mm;font-size:6.2pt;color:#C9D2DB;line-height:1.7;border-top:.3mm solid rgba(255,255,255,.2);padding-top:1.6mm}
+
+/* =========================================================
+   00D 営業ラフ別案：インパクト型（パチンコ店・家電量販店チラシの勢い）
+   ========================================================= */
+.d00d{--r:#E50012;--rd:#8E000B;--y:#FFE600;--gd:linear-gradient(180deg,#FFFBD0 0%,#FFE600 40%,#FFB300 100%);--k:#111;--cr:#FFF6CC;--dl:'Dela Gothic One','Noto Sans JP',sans-serif;--fn:'Noto Sans JP',var(--f-gothic)}
+.sheet.d00d{background:var(--cr)}
+/* 白フチ＋黒い落ち影（パチンコ文字） */
+.d00d .pk{paint-order:stroke fill;filter:drop-shadow(.6mm 0 0 #fff) drop-shadow(-.6mm 0 0 #fff) drop-shadow(0 .6mm 0 #fff) drop-shadow(0 -.6mm 0 #fff) drop-shadow(.9mm 1.2mm 0 rgba(0,0,0,.8))}
+.d00d .spk{position:absolute;z-index:4;filter:drop-shadow(0 0 1mm rgba(255,255,255,.9))}
+/* 枠の帯 */
+.d00d .band00d{position:absolute;left:0;right:0;height:12mm;display:flex;overflow:hidden;z-index:5;white-space:nowrap;background:var(--k)}
+.d00d .band00d.top{top:0;align-items:flex-end}
+.d00d .band00d.bot{bottom:0;align-items:flex-start}
+.d00d .band00d span{flex:none;width:54mm;height:9mm;display:grid;place-items:center;background:var(--r);color:var(--y);font-family:var(--fn);font-weight:900;font-size:9.6pt;letter-spacing:.04em}
+.d00d .band00d span.w{background:var(--y);color:var(--r)}
+/* 表：ヒーロー */
+.d00d .hero00d{position:absolute;left:0;right:0;top:12mm;height:122mm;background:repeating-conic-gradient(from 0deg at 34% 50%,#FFE600 0 4deg,#FF8A00 4deg 6deg,#E50012 6deg 10deg,#C4000F 10deg 12deg),var(--r);border-bottom:2mm solid var(--k)}
+.d00d .boom00d{position:absolute;left:4mm;top:44mm;width:138mm;height:76mm;background:radial-gradient(ellipse at center,#FFFFFF 0%,#FFF9B0 55%,#FFE600 100%)}
+.d00d .strip{z-index:3}
+.d00d .strip p{color:#fff;border-left-color:rgba(255,255,255,.6);text-shadow:0 0 1mm rgba(0,0,0,.6)}
+.d00d .seal00d{position:absolute;right:12mm;top:14mm;width:40mm;height:40mm;background:var(--gd);display:grid;place-items:center;text-align:center;font-family:var(--fn);font-weight:900;font-size:9pt;line-height:1.35;color:var(--k);z-index:4;filter:drop-shadow(.8mm 1.2mm 0 rgba(0,0,0,.7))}
+.d00d .seal00d span{display:block;font-size:13pt;color:var(--r)}
+.d00d .h00d{z-index:3}
+.d00d .rib{display:inline-block;background:var(--k);color:var(--y);font-family:var(--fn);font-weight:900;font-size:11pt;padding:1.2mm 7mm;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);letter-spacing:.06em}
+.d00d .area{display:flex;align-items:center;gap:2mm;margin-top:3mm}
+.d00d .area .a{background:var(--r);color:#fff;font-family:var(--fn);font-weight:900;font-size:16pt;padding:.4mm 3mm;border-radius:1.4mm;border:.8mm solid #fff;letter-spacing:.02em}
+.d00d .area .lim{width:15mm;height:15mm;border-radius:50%;background:var(--k);color:var(--y);font-family:var(--fn);font-weight:900;font-size:11.5pt;display:grid;place-items:center;border:.8mm solid var(--y)}
+.d00d .h00d h1{font-family:var(--dl);font-weight:400;font-size:62pt;line-height:1.08;color:var(--r);-webkit-text-stroke:2.2mm var(--k);margin-top:3.4mm;letter-spacing:.01em;white-space:nowrap}
+.d00d .h00d .big{font-family:var(--dl);font-size:72pt;line-height:1.05;color:var(--y);-webkit-text-stroke:2.6mm var(--r);transform:rotate(-5deg);transform-origin:left center;margin-top:1mm;white-space:nowrap}
+.d00d .now00d{position:absolute;left:14mm;top:118mm;z-index:4;font-family:var(--fn);font-weight:900;font-size:14pt;color:#fff;background:var(--k);padding:.6mm 4mm;transform:rotate(-6deg);border:.8mm solid var(--y)}
+.d00d .zero00d{position:absolute;left:98mm;top:92mm;width:40mm;height:40mm;background:var(--r);z-index:4;display:flex;align-items:baseline;justify-content:center;padding-top:9mm;box-sizing:border-box;color:var(--y);filter:drop-shadow(.8mm 1.2mm 0 rgba(0,0,0,.75));transform:rotate(8deg)}
+.d00d .zero00d .s{font-family:var(--fn);font-weight:900;font-size:11pt;writing-mode:vertical-rl;margin-right:.6mm;align-self:center;color:#fff}
+.d00d .zero00d .n{font-family:var(--dl);font-size:46pt;line-height:1;color:var(--y)}
+.d00d .zero00d .u{font-family:var(--fn);font-weight:900;font-size:14pt;color:#fff}
+.d00d .pf00d{position:absolute;margin:0;background:#fff;padding:1.6mm 1.6mm 6mm;box-shadow:.8mm 1.4mm 0 rgba(0,0,0,.65);z-index:3}
+.d00d .pf00d img{display:block;width:100%;height:100%;object-fit:cover}
+.d00d .pf00d figcaption{position:absolute;left:0;right:0;bottom:1.2mm;text-align:center;font-family:var(--fn);font-weight:900;font-size:7.6pt;color:var(--r)}
+.d00d .pf00d.a{right:14mm;top:58mm;width:60mm;height:32mm;transform:rotate(4deg)}
+.d00d .pf00d.a img{object-position:50% 45%}
+.d00d .pf00d.b{right:18mm;top:94mm;width:54mm;height:32mm;transform:rotate(-4deg)}
+.d00d .pf00d.b img{object-position:40% 28%}
+/* 斜めのテープ */
+.d00d .tape00d{position:absolute;left:-4mm;right:-4mm;top:131mm;height:7.4mm;background:repeating-linear-gradient(-45deg,var(--y) 0 4mm,var(--k) 4mm 8mm);transform:rotate(-1.2deg);z-index:4;display:grid;place-items:center}
+.d00d .tape00d span{background:var(--k);color:var(--y);font-family:var(--fn);font-weight:900;font-size:9.4pt;padding:.4mm 5mm;letter-spacing:.04em}
+/* 表：物件種別とご相談 */
+.d00d .sec00d{display:grid;grid-template-columns:70mm 1fr;gap:5mm;align-items:start}
+.d00d .types{grid-template-columns:1fr 1fr;gap:2mm}
+.d00d .types div{background:var(--r);border:.8mm solid var(--k);border-radius:2mm;padding:1.8mm 2mm;gap:1.6mm;box-shadow:.8mm .8mm 0 var(--k)}
+.d00d .types .ic{width:10mm;height:10mm;border-radius:50%;background:var(--y);display:grid;place-items:center;flex:none;border:.5mm solid var(--k)}
+.d00d .types svg{width:6.4mm;height:6.4mm;stroke:var(--k);stroke-width:1.6}
+.d00d .types span:not(.ic){font-family:var(--fn);font-weight:900;font-size:10.4pt;color:#fff}
+.d00d .consY{position:relative;background:#fff;border:1mm solid var(--k);border-radius:2.4mm;padding:6mm 4mm 2.2mm;box-shadow:1.2mm 1.2mm 0 var(--r)}
+.d00d .consY .tab{position:absolute;left:3mm;top:-3.8mm;background:var(--r);color:var(--y);font-family:var(--fn);font-weight:900;font-size:9.4pt;padding:.8mm 4mm;border-radius:99px;border:.6mm solid var(--k)}
+.d00d .consY .cons li{font-size:7.4pt;padding:.3mm 0;border-bottom-color:#F1D9A0;font-weight:700;color:var(--k)}
+.d00d .cons li::before{color:var(--r);font-weight:900}
+/* 表：今いくら */
+.d00d .ask00d{position:absolute;left:6mm;right:6mm;height:17mm;background:linear-gradient(180deg,#FF2A2A,#C4000F);clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,0 100%,3% 50%);display:grid;place-items:center;border-top:1mm solid var(--y);border-bottom:1mm solid var(--y)}
+.d00d .ask00d p{font-family:var(--fn);font-weight:900;font-size:14.5pt;color:#fff;letter-spacing:.02em}
+.d00d .ask00d em{font-family:var(--dl);font-size:24pt;color:var(--y);-webkit-text-stroke:1mm var(--k);margin:0 1.4mm}
+.d00d .asks{font-family:var(--fn);font-weight:900;font-size:7.6pt;text-align:center;color:var(--k)}
+.d00d .ways00d{display:grid;grid-template-columns:1fr 1fr 54mm;gap:3mm;align-items:center}
+.d00d .ways00d>div:not(.st){position:relative;height:24mm;background:#fff;border:1mm solid var(--k);border-radius:2.4mm;overflow:hidden;padding-left:27mm;display:flex;flex-direction:column;justify-content:center;box-shadow:1mm 1mm 0 var(--r)}
+.d00d .ways00d img{position:absolute;left:0;top:0;width:25mm;height:100%;object-fit:cover}
+.d00d .ways00d .tag{font-family:var(--fn);font-weight:900;font-size:7pt;line-height:1.35;color:var(--k)}
+.d00d .ways00d h3{font-family:var(--fn);font-weight:900;font-size:18pt;color:var(--r);margin-top:.4mm;letter-spacing:.04em}
+.d00d .st{display:flex;gap:.6mm;justify-content:center}
+.d00d .st span{width:18mm;height:18mm;background:var(--gd);color:var(--r);display:grid;place-items:center;text-align:center;font-family:var(--fn);font-weight:900;font-size:9pt;line-height:1.2;filter:drop-shadow(.6mm .9mm 0 rgba(0,0,0,.75))}
+/* 表：フッター */
+.d00d .ft00d{position:absolute;left:0;right:0;top:232mm;bottom:12mm;background:repeating-conic-gradient(from 0deg at 30% 60%,rgba(255,230,0,.25) 0 4deg,rgba(255,230,0,0) 4deg 10deg),linear-gradient(180deg,#E50012,#A8000D);border-top:2mm solid var(--k)}
+.d00d .ft00d .row{top:3mm;display:flex;justify-content:space-between;align-items:center;gap:4mm}
+.d00d .ft00d .lead{font-family:var(--dl);font-size:17pt;color:var(--y);-webkit-text-stroke:1mm var(--k);line-height:1.2}
+.d00d .ft00d .msg{font-family:var(--fn);font-weight:900;font-size:8.6pt;color:#fff;margin-top:.8mm}
+.d00d .tel{display:flex;align-items:center;gap:2mm;margin-top:.6mm}
+.d00d .tel .t{font-family:var(--fn);font-weight:900;font-size:11pt;color:var(--y);background:var(--k);border-radius:1mm;padding:.4mm 1.8mm}
+.d00d .tel .no{font-family:var(--dl);font-size:33pt;color:var(--y);-webkit-text-stroke:1.4mm var(--k);letter-spacing:.01em;line-height:1.1}
+.d00d .ft00d .hours{font-size:7.6pt;color:#fff;margin-top:.6mm;font-weight:900}
+.d00d .qrc{background:#fff;border-radius:2.4mm;padding:2mm 3mm;display:flex;flex-direction:column;align-items:center;gap:1mm;border:1.2mm solid var(--y);box-shadow:1mm 1.2mm 0 var(--k)}
+.d00d .qrc .q{font-family:var(--fn);font-weight:900;font-size:9.6pt;line-height:1.25;text-align:center;color:var(--r)}
+.d00d .qrc .qrimg{width:20mm;height:20mm}
+.d00d .qrc .s{font-size:6.6pt;font-weight:900;color:var(--k)}
+.d00d .ft00d .co{bottom:0;top:auto;position:absolute;padding-bottom:2mm;font-size:6pt;line-height:1.6;color:#FFE3E3;text-align:center}
+/* 裏：見出し */
+.d00d .bh00d{position:absolute;left:0;right:0;top:12mm;height:50mm;background:repeating-conic-gradient(from 0deg at 50% 70%,#FFE600 0 4deg,#FF8A00 4deg 6deg,#E50012 6deg 10deg,#C4000F 10deg 12deg),var(--r);border-bottom:2mm solid var(--k)}
+.d00d .bhd{text-align:center;z-index:3}
+.d00d .bhd h2{font-family:var(--fn);font-weight:900;font-size:21pt;line-height:1.35;color:var(--r);-webkit-text-stroke:.8mm var(--k);margin-top:2mm}
+.d00d .bhd em{font-family:var(--dl);font-weight:400;font-size:34pt;color:var(--y);-webkit-text-stroke:1.6mm var(--k)}
+/* 裏：3ステップ */
+.d00d .st00d{display:grid;grid-template-columns:1fr 9mm 1fr 9mm 1fr;align-items:center}
+.d00d .st00d>div{position:relative;height:36mm;background:#fff;border:1mm solid var(--k);border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1mm;box-shadow:1.4mm 1.4mm 0 var(--r)}
+.d00d .st00d .n{position:absolute;left:-4mm;top:-5mm;width:13mm;height:13mm;background:var(--gd);color:var(--r);font-family:var(--dl);font-size:14pt;display:grid;place-items:center;filter:drop-shadow(.5mm .8mm 0 rgba(0,0,0,.7))}
+.d00d .st00d svg{width:14mm;height:11.5mm}
+.d00d .st00d p{font-family:var(--fn);font-weight:900;font-size:9.6pt;line-height:1.35;color:var(--k)}
+.d00d .st00d b{font-family:var(--fn);font-weight:900;font-size:14.5pt;color:var(--k);background:linear-gradient(transparent 55%,var(--y) 55%)}
+.d00d .st00d b.r{color:var(--r)}
+.d00d .st00d small{display:block;font-size:8.4pt;color:var(--r)}
+.d00d .st00d .ar{justify-self:center;width:0;height:0;border-left:6mm solid var(--r);border-top:5mm solid transparent;border-bottom:5mm solid transparent;filter:drop-shadow(.5mm .8mm 0 var(--k))}
+.d00d .more00d{display:flex;align-items:center;gap:2.4mm;font-family:var(--fn);font-weight:900;font-size:7.6pt;color:var(--k)}
+.d00d .more00d b{width:16mm;height:16mm;flex:none;background:var(--gd);color:var(--r);font-family:var(--fn);font-weight:900;font-size:8.6pt;display:grid;place-items:center;filter:drop-shadow(.5mm .8mm 0 rgba(0,0,0,.7))}
+.d00d .more00d span{background:#fff;border:.8mm solid var(--k);border-radius:1.4mm;padding:1mm 2.6mm}
+/* 裏：グラフと580万円 */
+.d00d .data00d{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.d00d .data00d .box{background:#fff;border:1mm solid var(--k);border-radius:3mm;overflow:hidden;height:47mm}
+.d00d .data00d .hd{background:var(--k);color:var(--y);font-family:var(--fn);font-weight:900;font-size:7.8pt;text-align:center;padding:1.4mm 2mm}
+.d00d .data00d .chart{width:calc(100% - 8mm);margin:2mm 4mm 0;height:31mm}
+.d00d .data00d .box.k{background:repeating-conic-gradient(from 0deg at 50% 78%,rgba(255,230,0,.25) 0 5deg,rgba(255,230,0,0) 5deg 11deg),var(--r);text-align:center}
+.d00d .data00d .lr{display:flex;justify-content:space-between;align-items:center;padding:1.8mm 4mm 0}
+.d00d .data00d .lr .r{font-size:7pt;color:#FFE3E3;font-weight:900}
+.d00d .data00d .lr .a{font-family:var(--fn);font-weight:900;font-size:8.6pt;color:#fff}
+.d00d .data00d .lr .a b{font-size:15pt}
+.d00d .data00d .lr .arr{color:var(--y);font-size:12pt}
+.d00d .box.k .s{font-family:var(--fn);font-weight:900;font-size:9pt;color:#fff;line-height:1.3}
+.d00d .box.k .big{font-family:var(--dl);font-size:30pt;line-height:1.05;color:var(--y);-webkit-text-stroke:1.2mm var(--k)}
+.d00d .pat00d .pt{display:inline-block;background:var(--k);color:var(--y);font-family:var(--fn);font-weight:900;font-size:9.4pt;padding:.8mm 4mm;border-radius:99px;margin-bottom:2mm}
+.d00d .g2>div{background:#fff;border:.8mm solid var(--k);border-radius:2.4mm;padding:2.2mm 3.6mm}
+.d00d .g2 .who{color:var(--r);font-weight:900}
+.d00d .g2 h3{font-family:var(--fn);font-weight:900;color:var(--k)}
+.d00d .g2 .t{color:#333}
+/* 裏：締め */
+.d00d .ct00d{position:absolute;left:0;right:0;top:211mm;bottom:12mm;background:repeating-conic-gradient(from 0deg at 24% 50%,rgba(255,230,0,.3) 0 4deg,rgba(255,230,0,0) 4deg 10deg),linear-gradient(180deg,#E50012,#A8000D);border-top:2mm solid var(--k)}
+.d00d .ct00d .pf{position:absolute;left:12mm;top:6mm;width:50mm;height:58mm;margin:0;background:#fff;padding:1.6mm;box-shadow:1mm 1.4mm 0 rgba(0,0,0,.7);transform:rotate(-4deg)}
+.d00d .ct00d .pf img{width:100%;height:100%;object-fit:cover;object-position:40% 28%}
+.d00d .ct00d .body{position:absolute;left:70mm;right:12mm;top:4mm;color:#fff}
+.d00d .ct00d .dk{font-family:var(--fn);font-weight:900;font-size:10.5pt}
+.d00d .ct00d h2{font-family:var(--fn);font-weight:900;font-size:17pt;line-height:1.3;color:#fff;-webkit-text-stroke:.7mm var(--k)}
+.d00d .ct00d h2 em{font-family:var(--dl);font-weight:400;color:var(--y);font-size:22pt;-webkit-text-stroke:1.2mm var(--k)}
+.d00d .ct00d .row{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;margin-top:2mm}
+.d00d .ct00d .tel .no{font-size:25pt}
+.d00d .ct00d .hours{font-size:6.8pt;color:#fff;font-weight:900}
+.d00d .ct00d .st{justify-content:flex-start;margin-top:1.6mm}
+.d00d .ct00d .st span{width:14.5mm;height:14.5mm;font-size:7.4pt}
+.d00d .ct00d .qrc .qrimg{width:18mm;height:18mm}
+.d00d .ct00d .co{margin-top:2.2mm;font-size:6pt;line-height:1.6;color:#FFE3E3;border-top:.3mm solid rgba(255,255,255,.35);padding-top:1.4mm}
+/* 00D 調整：重なり・小さい文字のつぶれ対策 */
+.d00d .consY{padding-top:5.4mm}
+.d00d .consY .cons li{padding:.15mm 0}
+.d00d .ft00d{top:237mm}
+.d00d .ask00d em{font-family:var(--fn);font-weight:900;font-size:24pt;-webkit-text-stroke:.7mm var(--k)}
+.d00d .ft00d .lead{font-family:var(--fn);font-weight:900;font-size:17pt;-webkit-text-stroke:.7mm var(--k)}
+.d00d .zero00d{left:104mm;top:96mm}
+.d00d .data00d .box{height:50mm}
+.d00d .data00d .lr{padding-top:1.4mm}
+.d00d .box.k .s{margin-top:.4mm}
+.d00d .box.k .big{font-size:28pt;line-height:1.2}
+.d00d .ct00d{top:213mm}
+
+/* =========================================================
+   70 シニア向け（創業70年目）：営業ラフ前の「上質・和モダン」の作り。
+   左右対称のアーチ写真と大きな「70」、情報をしぼって大きめの文字で
+   ========================================================= */
+.sheet.d70{background:var(--bg)}
+.d70 .strip{z-index:2}
+.d70 .arch70{position:absolute;left:40mm;right:40mm;top:28mm;height:100mm;border-radius:68mm 68mm 0 0;overflow:hidden}
+.d70 .arch70 img{width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+.d70 .ring70{position:absolute;left:50%;top:112mm;width:42mm;height:42mm;margin-left:-21mm;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 .4mm var(--accent),inset 0 0 0 1.4mm var(--bg),inset 0 0 0 1.7mm var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2}
+.d70 .ring70 .s,.d70 .ring70 .u{font-family:var(--f-mincho);font-weight:700;font-size:10.5pt;letter-spacing:.3em;color:var(--ink);padding-left:.3em}
+.d70 .ring70 .n{font-family:var(--f-latin);font-weight:500;font-size:46pt;line-height:.9;color:var(--accent);margin:.6mm 0 1mm}
+.d70 .co70{position:absolute;left:0;right:0;top:150mm;text-align:center;font-family:var(--f-mincho);font-weight:600;font-size:8.6pt;letter-spacing:.3em;color:var(--ink-sub)}
+.d70 .hero70{text-align:center}
+.d70 .hero70 .label{justify-content:center}
+.d70 .hero70 .label::after{content:"";width:8mm;height:.3mm;background:currentColor;flex:none}
+.d70 .hero70 h1{font-size:23pt;line-height:1.55;margin-top:3mm;letter-spacing:.08em}
+.d70 .hero70 .lead{font-size:9.4pt;line-height:1.9;color:var(--ink-sub);margin-top:3mm;letter-spacing:.04em}
+.d70 .p70{border-top:.3mm solid var(--line)}
+.d70 .p70>div{padding:3.4mm 4mm 0;border-left:.3mm solid var(--line);text-align:center}
+.d70 .p70>div:first-child{border-left:none}
+.d70 .p70 .n{font-family:var(--f-latin);font-style:italic;font-size:15pt;color:var(--accent);line-height:1}
+.d70 .p70 h3{font-family:var(--f-mincho);font-weight:600;font-size:12pt;letter-spacing:.06em;margin-top:1.8mm}
+.d70 .p70 p:not(.n){font-size:8.8pt;line-height:1.7;color:var(--ink-sub);margin-top:1.4mm}
+.d70 .fband{position:absolute;left:0;right:0;top:255mm;bottom:0}
+.d70 .fband .pad{top:7mm;display:flex;justify-content:space-between;align-items:center}
+.d70 .fband .msg{font-family:var(--f-mincho);font-weight:600;font-size:10pt;letter-spacing:.08em;color:#fff}
+.d70 .fband .tel{margin-top:1.4mm}
+.d70 .tel .no{font-size:30pt;color:#fff}
+.d70 .tel .t{color:var(--accent-light)}
+.d70 .qr p{color:#C9D2DB;font-size:7pt}
+/* 裏 */
+.d70 .head70 h2{font-size:19pt;margin-top:3mm;letter-spacing:.12em}
+.d70 .head70 .label::after{content:"";width:8mm;height:.3mm;background:currentColor;flex:none}
+.d70 .msg70{font-family:var(--f-mincho);font-weight:600;font-size:11pt;line-height:2.1;letter-spacing:.06em;margin-top:4mm;color:var(--ink)}
+.d70 .ask70 h2{font-size:15pt;margin-top:3mm;letter-spacing:.06em}
+.d70 .cl70{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm;margin-top:3.4mm;border-top:.3mm solid var(--line)}
+.d70 .cl70 li{display:flex;gap:2.4mm;align-items:baseline;font-family:var(--f-mincho);font-weight:600;font-size:10.4pt;letter-spacing:.03em;padding:2.4mm 0;border-bottom:.3mm solid var(--line)}
+.d70 .cl70 li::before{content:"";width:2mm;height:2mm;border:.4mm solid var(--accent);flex:none;transform:translateY(-.2mm)}
+.d70 .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;margin-top:3mm}
+.d70 .steps4 li{background:#fff;border-top:.8mm solid var(--blue);padding:2.6mm 3mm 3mm;text-align:center}
+.d70 .steps4 li:last-child{border-top-color:var(--accent)}
+.d70 .steps4 .s{font-family:var(--f-latin);font-size:7.4pt;letter-spacing:.14em;color:var(--ink-sub)}
+.d70 .steps4 .s b{font-style:italic;font-weight:500;font-size:12pt;letter-spacing:0;color:var(--blue);margin-left:.8mm}
+.d70 .steps4 li:last-child .s b{color:var(--accent)}
+.d70 .steps4 h3{font-family:var(--f-mincho);font-weight:600;font-size:11pt;margin-top:1mm}
+.d70 .steps4 p:not(.s){font-size:8.2pt;color:var(--ink-sub);margin-top:.8mm}
+.d70 .cta{position:absolute;left:0;right:0;top:233mm;bottom:0}
+.d70 .cta .main{top:6mm;display:flex;justify-content:space-between;align-items:flex-start;gap:6mm}
+.d70 .cta h2{font-size:13.5pt;letter-spacing:.06em}
+.d70 .cta .tel{margin-top:2mm}
+.d70 .cta .hours{font-size:8pt;color:#C9D2DB;margin-top:.6mm}
+.d70 .cta .chips{margin-top:2.2mm}
+.d70 .cta .chips span{font-size:8.4pt}
+.d70 .cta .company{top:42mm;padding-top:2.6mm;border-top:.3mm solid var(--line-dark)}
+.d70 .cta .company .logo{height:9mm}
+.d70 .p70{display:grid;grid-template-columns:repeat(3,1fr)}
+.d70 .co70{top:157mm}
+/* 70：売却実績 */
+.d70 .rec70{text-align:center;border-top:.3mm solid var(--line);padding-top:3.6mm}
+.d70 .rec70 .ttl{font-family:var(--f-mincho);font-weight:600;font-size:11pt;letter-spacing:.2em;color:var(--ink)}
+.d70 .rec70 .nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:2.4mm}
+.d70 .rec70 .nums>div{border-left:.3mm solid var(--line)}
+.d70 .rec70 .nums>div:first-child{border-left:none}
+.d70 .rec70 .k{font-size:9pt;color:var(--ink-sub);letter-spacing:.08em}
+.d70 .rec70 .v{display:flex;align-items:baseline;justify-content:center;gap:1.2mm;margin-top:.6mm}
+.d70 .rec70 .num{font-family:var(--f-latin);font-weight:500;font-size:32pt;line-height:1;color:var(--navy)}
+.d70 .rec70 .u{font-family:var(--f-mincho);font-weight:600;font-size:10pt;color:var(--accent)}
+.d70 .rec70 .note{font-size:7pt;color:var(--ink-sub);margin-top:2mm;letter-spacing:.04em}
+
+/* =========================================================
+   70B シニア向け・地元密着版（1957年創業）：70案の作りに、創業年と地元を前面に
+   ========================================================= */
+.d70b .since70{text-align:center}
+.d70b .since70 .en{font-family:var(--f-latin);font-style:italic;font-weight:500;font-size:16pt;letter-spacing:.14em;color:var(--accent)}
+.d70b .since70 h1{font-size:30pt;letter-spacing:.12em;margin-top:2mm;line-height:1.3}
+.d70b .since70 h1 em{font-style:normal;font-family:var(--f-latin);font-weight:500;font-size:50pt;color:var(--accent);letter-spacing:0;margin:0 1mm;vertical-align:-1.4mm}
+.d70b .since70 .sub{font-family:var(--f-mincho);font-weight:600;font-size:12pt;letter-spacing:.12em;color:var(--ink-sub);margin-top:2.4mm}
+.d70b .tl70{left:40mm;right:40mm;display:flex;align-items:center;gap:3mm}
+.d70b .tl70 .pt{text-align:center;flex:none}
+.d70b .tl70 .y{font-family:var(--f-latin);font-weight:600;font-size:16pt;line-height:1;color:var(--navy)}
+.d70b .tl70 .t{font-family:var(--f-mincho);font-weight:600;font-size:9pt;letter-spacing:.1em;color:var(--ink-sub);margin-top:.8mm}
+.d70b .tl70 .now .y{color:var(--accent)}
+.d70b .tl70 .now .t{color:var(--accent)}
+.d70b .tl70 .ln{flex:1;height:.4mm;background:repeating-linear-gradient(90deg,var(--accent) 0 2mm,transparent 2mm 3.4mm);position:relative}
+.d70b .tl70 .ln::before,.d70b .tl70 .ln::after{content:"";position:absolute;top:50%;width:2.6mm;height:2.6mm;border-radius:50%;background:var(--accent);transform:translateY(-50%)}
+.d70b .tl70 .ln::before{left:-1mm;background:var(--navy)}
+.d70b .tl70 .ln::after{right:-1mm}
+.d70b .pin70{position:absolute;right:13mm;top:152mm;background:#fff;display:flex;align-items:center;gap:2.4mm;padding:2.4mm 4mm 2.4mm 3mm;box-shadow:0 .8mm 2mm rgba(0,0,0,.18);z-index:2}
+.d70b .pin70 svg{width:6mm;height:8mm;color:var(--accent);flex:none}
+.d70b .pin70 .a{font-family:var(--f-mincho);font-weight:700;font-size:12pt;letter-spacing:.08em;line-height:1.2}
+.d70b .pin70 .b{font-size:8pt;color:var(--ink-sub)}
+.d70b .area70b{text-align:center}
+.d70b .area70b .lb{font-family:var(--f-mincho);font-weight:600;font-size:9.6pt;letter-spacing:.3em;color:var(--ink-sub)}
+.d70b .area70b .ar{display:flex;justify-content:center;gap:3mm;margin-top:2mm}
+.d70b .area70b .ar span{font-family:var(--f-mincho);font-weight:700;font-size:16pt;letter-spacing:.16em;padding:1.4mm 5mm 1.4mm 6mm;border:.4mm solid var(--navy);color:var(--navy)}
+.d70b .area70b .tx{font-size:9.2pt;line-height:1.85;color:var(--ink-sub);margin-top:3mm;letter-spacing:.03em}
+.d70b .why70{display:grid;grid-template-columns:repeat(3,1fr);border-top:.3mm solid var(--line)}
+.d70b .why70>div{padding:3.4mm 4mm 0;border-left:.3mm solid var(--line);text-align:center}
+.d70b .why70>div:first-child{border-left:none}
+.d70b .why70 .n{font-family:var(--f-latin);font-style:italic;font-size:15pt;color:var(--accent);line-height:1}
+.d70b .why70 h3{font-family:var(--f-mincho);font-weight:600;font-size:12pt;letter-spacing:.06em;margin-top:1.6mm}
+.d70b .why70 p:not(.n){font-size:8.8pt;line-height:1.7;color:var(--ink-sub);margin-top:1.2mm;text-align:left}
+.d70b .cta{top:222mm}
+.d70b .cta .company{top:44mm}
+
+/* =========================================================
+   70C 創業70年・イラスト版：水色の空とフラットイラスト、縦書きの大きな白文字、創業メダル
+   ========================================================= */
+.d70c{--sk:#19AEDC;--bl:#1E7BC4;--db:#1D4E89;--gr:#6DB33F;--og:#F0A030;--fr:'Zen Maru Gothic','Noto Sans JP',sans-serif;--fn:'Noto Sans JP',var(--f-gothic)}
+.sheet.d70c.fr{background:var(--sk)}
+.sheet.d70c.bk{background:#fff}
+.d70c .scene70c{position:absolute;left:0;top:0;width:216mm;height:303mm}
+.d70c .medal70c{position:absolute;left:13mm;top:16mm;width:62mm;height:62mm;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.6mm var(--sk),inset 0 0 0 2.4mm #F5C342,0 1.2mm 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:2}
+.d70c .medal70c::before,.d70c .medal70c::after{content:"";position:absolute;bottom:-9mm;width:11mm;height:16mm;background:#E2453B;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:-1}
+.d70c .medal70c::before{left:15mm;transform:rotate(14deg)}
+.d70c .medal70c::after{right:15mm;transform:rotate(-14deg)}
+.d70c .medal70c .y{font-family:var(--fr);font-weight:700;font-size:10pt;color:var(--db);letter-spacing:.06em}
+.d70c .medal70c .c{font-family:var(--fr);font-weight:900;font-size:13pt;color:var(--db);letter-spacing:.4em;padding-left:.4em;margin-top:.4mm}
+.d70c .medal70c .n{font-family:var(--fn);font-weight:900;font-size:58pt;line-height:.95;color:#E2453B;letter-spacing:-.02em}
+.d70c .medal70c .n small{font-size:18pt;color:var(--db);margin-left:.4mm}
+.d70c .medal70c .l{font-family:var(--fr);font-weight:700;font-size:8.6pt;color:#fff;background:var(--db);border-radius:99px;padding:.2mm 4mm;margin-top:1.4mm}
+.d70c .corp70c{position:absolute;left:13mm;top:92mm;font-family:var(--fr);font-weight:700;font-size:9pt;line-height:1.45;color:#fff;z-index:2}
+.d70c .corp70c b{font-size:13pt;letter-spacing:.06em}
+.d70c .v70c{position:absolute;right:16mm;top:16mm;height:106mm;writing-mode:vertical-rl;font-family:var(--fr);font-weight:700;font-size:60pt;line-height:1.18;letter-spacing:.02em;color:#fff;margin:0;z-index:2;text-shadow:0 .8mm 0 rgba(0,0,0,.08)}
+.d70c .v70c .tcy{text-combine-upright:all;-webkit-text-combine:horizontal;color:#FFE45C}
+.d70c .sub70c{position:absolute;left:13mm;top:112mm;font-family:var(--fr);font-weight:700;font-size:11.5pt;line-height:1.6;color:#fff;letter-spacing:.06em;z-index:2}
+.d70c .who70c{position:absolute;width:30mm;height:41mm;z-index:2}
+.d70c .who70c svg{width:100%;height:100%}
+.d70c .who70c .q{position:absolute;font-family:var(--fn);font-weight:900;font-size:22pt;color:#E2453B}
+.d70c .who70c.l{left:8mm;top:184mm}
+.d70c .who70c.l .q{left:-1mm;top:12mm}
+.d70c .who70c.r{right:8mm;top:184mm}
+.d70c .who70c.r .q{right:-2mm;top:12mm}
+.d70c .ask70c{position:absolute;left:38mm;right:38mm;top:188mm;text-align:center;z-index:2}
+.d70c .ask70c .h{font-family:var(--fr);font-weight:900;font-size:12.6pt;color:#1D2B3A;letter-spacing:.02em;line-height:1.4}
+.d70c .ask70c .t{font-family:var(--fn);font-weight:700;font-size:7.4pt;line-height:1.6;color:#1D2B3A;margin-top:1.6mm}
+.d70c .ask70c .w{font-family:var(--fr);font-weight:700;font-size:13pt;color:#fff;margin-top:3.4mm;letter-spacing:.06em}
+.d70c .bub70c{position:absolute;left:18mm;right:46mm;top:236mm;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;z-index:2}
+.d70c .bub70c>div{position:relative;height:28mm;background:#fff;border-radius:50%;display:grid;place-items:center;text-align:center}
+.d70c .bub70c>div::after{content:"";position:absolute;right:8mm;bottom:-3.6mm;width:6mm;height:6mm;background:#fff;clip-path:polygon(0 0,100% 0,100% 100%)}
+.d70c .bub70c span{font-family:var(--fr);font-weight:700;font-size:12pt;line-height:1.35;color:var(--sk)}
+.d70c .area70c{position:absolute;left:13mm;bottom:7mm;font-family:var(--fr);font-weight:700;font-size:8pt;line-height:1.55;color:#fff;z-index:3}
+.d70c .curl70c{position:absolute;right:0;bottom:0;width:78mm;height:46mm;background:linear-gradient(150deg,transparent 0 47%,#F2F4F6 47% 56%,#D7DBE0 56% 58%,#9E1C1C 58% 100%);z-index:3;display:flex;align-items:flex-end;justify-content:flex-end}
+.d70c .curl70c p{font-family:var(--fr);font-weight:700;font-size:9.6pt;line-height:1.45;color:#fff;text-align:center;padding:0 9mm 7mm 0}
+/* 裏 */
+.d70c .bg70c{position:absolute;left:0;right:0;top:0;height:218mm;background:var(--bl)}
+.d70c .sky70c{position:absolute;top:5mm;left:0;width:60mm;height:19mm}
+.d70c .sky70c.r{left:auto;right:0}
+.d70c .ttl70c{position:absolute;left:0;right:0;top:9mm;text-align:center;font-family:var(--fr);font-weight:700;font-size:19pt;color:#fff;letter-spacing:.06em;z-index:2}
+.d70c .cards70c{position:absolute;left:10mm;right:10mm;top:27mm;display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.d70c .cards70c>div{background:#fff;border-radius:3mm;display:grid;grid-template-columns:24mm 1fr;gap:3mm;align-items:center;padding:3mm 4mm 3mm 3mm}
+.d70c .cards70c>div.w{grid-column:1/3;grid-template-columns:30mm 1fr}
+.d70c .cards70c svg{width:100%;height:auto}
+.d70c .cards70c h3{font-family:var(--fn);font-weight:700;font-size:10.4pt;color:#1D2B3A;border-bottom:.6mm solid var(--og);padding-bottom:.8mm;letter-spacing:.02em}
+.d70c .cards70c p,.d70c .cards70c li{font-size:7.6pt;line-height:1.65;color:#444;margin-top:1.2mm;letter-spacing:.03em}
+.d70c .cards70c b{font-weight:700;color:#1D2B3A}
+.d70c .cards70c ul{margin-top:.6mm}
+.d70c .cards70c li{margin-top:.6mm;padding-left:3mm;position:relative}
+.d70c .cards70c li::before{content:"";position:absolute;left:0;top:1.6mm;width:1.4mm;height:1.4mm;border-radius:50%;background:var(--bl)}
+.d70c .th70c{position:absolute;left:8mm;right:8mm;top:132mm;height:72mm}
+.d70c .th70c>div{position:absolute;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--bl);font-family:var(--fn)}
+.d70c .th70c b{font-weight:700;font-size:10pt;line-height:1.45}
+.d70c .th70c span{font-weight:700;font-size:8pt;line-height:1.5;margin-top:.6mm}
+.d70c .th70c .a{left:2mm;top:0;width:76mm;height:26mm}
+.d70c .th70c .b{right:2mm;top:-2mm;width:76mm;height:30mm}
+.d70c .th70c .c{left:60mm;top:24mm;width:80mm;height:26mm}
+.d70c .th70c .d{left:62mm;top:48mm;width:76mm;height:24mm}
+.d70c .th70c .dot{position:absolute;background:#fff;border-radius:50%}
+.d70c .th70c .d1{left:16mm;top:30mm;width:6mm;height:5mm}
+.d70c .th70c .d2{left:22mm;top:37mm;width:4mm;height:3.4mm}
+.d70c .th70c .d3{right:28mm;top:33mm;width:6mm;height:5mm}
+.d70c .th70c .d4{right:22mm;top:41mm;width:4mm;height:3.4mm}
+.d70c .who70c.bl{left:6mm;top:175mm;width:32mm;height:44mm}
+.d70c .who70c.br{right:6mm;top:175mm;width:32mm;height:44mm}
+.d70c .band70c{position:absolute;left:0;right:0;top:218mm;height:11mm;background:var(--gr);display:grid;place-items:center;font-family:var(--fr);font-weight:700;font-size:13pt;color:#fff;letter-spacing:.06em}
+.d70c .band70c b{font-size:15pt;margin:0 1.6mm}
+.d70c .trust70c{position:absolute;left:10mm;right:10mm;top:232mm;height:27mm;background:#EAF4E2;border:.4mm solid #C9E2B6;border-radius:14mm;display:grid;grid-template-columns:30mm 1fr;align-items:center;gap:4mm;padding:0 6mm 0 3mm}
+.d70c .trust70c .md{width:25mm;height:25mm;border-radius:50%;background:var(--gr);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .8mm #fff}
+.d70c .trust70c .md .y{font-family:var(--f-latin);font-style:italic;font-size:7.4pt;letter-spacing:.06em}
+.d70c .trust70c .md .n{font-family:var(--fn);font-weight:900;font-size:28pt;line-height:.95}
+.d70c .trust70c .md .n small{font-size:10pt}
+.d70c .trust70c .md .c{font-family:var(--fr);font-weight:700;font-size:8pt;letter-spacing:.3em;padding-left:.3em}
+.d70c .trust70c .top{display:flex;align-items:center;gap:3mm}
+.d70c .trust70c .pill{font-family:var(--fr);font-weight:700;font-size:7.6pt;color:var(--gr);border:.4mm solid var(--gr);border-radius:99px;padding:.4mm 3mm;background:#fff;white-space:nowrap}
+.d70c .trust70c .h{font-family:var(--fr);font-weight:700;font-size:13pt;color:#3E7D21;white-space:nowrap}
+.d70c .trust70c .h em{font-style:normal;font-size:18pt}
+.d70c .trust70c .rec{display:flex;gap:3mm;margin-top:1.2mm;font-family:var(--fn);font-weight:700;font-size:7.4pt;color:#3E7D21}
+.d70c .trust70c .rec b{font-size:11.5pt;margin:0 .6mm}
+.d70c .trust70c .tags{display:flex;align-items:center;gap:1.6mm;margin-top:1.2mm;font-family:var(--fr);font-weight:700;font-size:8.6pt;color:#3E7D21}
+.d70c .trust70c .tags .k{background:var(--gr);color:#fff;border-radius:99px;padding:.2mm 2.6mm;font-size:7.4pt;margin-left:1.6mm}
+.d70c .trust70c .tags .k:first-child{margin-left:0}
+.d70c .note70c{position:absolute;left:14mm;top:260mm;font-size:6pt;color:#888}
+.d70c .ft70c{position:absolute;left:13mm;right:13mm;top:264mm;display:grid;grid-template-columns:1fr auto auto;gap:5mm;align-items:center}
+.d70c .ft70c .g{font-family:var(--fr);font-weight:700;font-size:8.6pt;color:#3E7D21}
+.d70c .ft70c .n{font-family:var(--fr);font-weight:700;font-size:19pt;line-height:1.1;color:var(--gr);letter-spacing:.04em}
+.d70c .ft70c .ad{font-family:var(--fn);font-weight:700;font-size:7pt;color:#222;margin-top:.8mm}
+.d70c .ft70c .sm{font-size:6.2pt;line-height:1.6;color:#555;margin-top:.4mm}
+.d70c .ft70c .ct{text-align:center}
+.d70c .ft70c .q{font-family:var(--fr);font-weight:700;font-size:8.6pt;color:#222}
+.d70c .ft70c .tel{display:flex;align-items:center;justify-content:center;gap:1.4mm;font-family:var(--fn);font-weight:900;font-size:21pt;color:#1D2B3A;line-height:1.15}
+.d70c .ft70c .tel .ic svg{width:6mm;height:6mm;color:#1D2B3A;display:block}
+.d70c .ft70c .hr{font-size:6.6pt;color:#555}
+.d70c .ft70c .qr p{color:#555;font-size:6.4pt}
+.d70c .ft70c .qrimg{width:19mm;height:19mm}
+/* 70C 調整 */
+.d70c .v70c{font-size:58pt;top:18mm;right:14mm}
+.d70c .th70c{top:130mm}
+.d70c .th70c .d{top:53mm}
+.d70c .band70c{display:block;text-align:center;line-height:11mm;white-space:nowrap}
+.d70c .sky70c{width:44mm;height:14mm;top:7mm}
+.d70c .ttl70c{font-size:17.5pt;top:10mm}
+.d70c .v70c{font-size:74pt;top:22mm;right:12mm;height:auto;line-height:1.12}
+.d70c .bub70c{top:226mm}
+.d70c .ask70c .h{font-size:13.4pt}
+.d70c .ask70c .t{font-size:8pt}
+.d70c .ask70c .w{font-size:14pt}
+/* 70C：イラスト差し替え後の配置 */
+.d70c .corp70c{top:86mm}
+.d70c .sub70c{top:101mm}
+.d70c .who70c{width:32mm;height:40mm}
+.d70c .who70c.l{left:7mm;top:200mm}
+.d70c .who70c.r{right:7mm;top:200mm}
+.d70c .who70c.l .q{left:0;top:6mm}
+.d70c .who70c.r .q{right:0;top:6mm}
+.d70c .ask70c{top:202mm}
+.d70c .bub70c{top:238mm}
+.d70c .who70c.bl{top:178mm;width:34mm;height:42mm}
+.d70c .who70c.br{top:178mm;width:34mm;height:42mm}
+.d70c .bub70c{top:246mm}
+.d70c .who70c.l,.d70c .who70c.r{top:196mm}
+.d70c .ask70c{top:200mm}
+.d70c .th70c{top:126mm}
+/* 70C：ソコストの素材（人物・家） */
+.d70c .house70c{position:absolute;left:50mm;top:110mm;width:116mm;height:auto;z-index:1}
+.d70c .sp70c{position:absolute;width:46mm;height:auto;z-index:2}
+.d70c .sp70c.l{left:4mm;top:150mm}
+.d70c .sp70c.r{right:4mm;top:150mm;transform:scaleX(-1)}
+.d70c .ask70c{left:13mm;right:13mm;top:194mm}
+.d70c .bub70c{top:232mm}
+.d70c .sp70c.bl{left:6mm;top:183mm;width:44mm}
+.d70c .sp70c.br{right:6mm;top:183mm;width:44mm;transform:scaleX(-1)}
+.d70c .house70c{left:62mm;top:118mm;width:92mm}
+.d70c .sp70c.l{left:4mm;top:146mm}
+.d70c .sp70c.r{right:4mm;top:146mm}
+.d70c .ask70c{top:192mm}
+.d70c .house70c{left:71mm;top:110mm;width:74mm}
+/* 70C 表面：参考チラシに合わせた組み直し（全面の縦書き見出し・右下の家・人物の間に問いかけ） */
+.d70c .v70c{right:12mm;top:14mm;font-size:62pt;line-height:1.86;letter-spacing:.02em;height:auto}
+.d70c .medal70c{left:12mm;top:14mm;width:52mm;height:52mm}
+.d70c .medal70c::before{left:12mm}
+.d70c .medal70c::after{right:12mm}
+.d70c .medal70c .n{font-size:48pt}
+.d70c .medal70c .y{font-size:9pt}
+.d70c .medal70c .c{font-size:11pt}
+.d70c .corp70c{left:12mm;top:78mm}
+.d70c .house70c{left:14mm;top:132mm;width:66mm}
+.d70c .cp70c{position:absolute;top:196mm;width:30mm;height:36mm;overflow:hidden;z-index:2}
+.d70c .cp70c img{position:absolute;top:0;width:47mm;height:auto}
+.d70c .cp70c.l{left:6mm}
+.d70c .cp70c.l img{left:-17mm}
+.d70c .cp70c.r{right:6mm}
+.d70c .cp70c.r img{right:-17mm}
+.d70c .ask70c{left:36mm;right:36mm;top:205mm}
+.d70c .ask70c .h{font-size:12pt}
+.d70c .ask70c .t{font-size:7.2pt}
+.d70c .ask70c .w{font-size:15pt;margin-top:3mm}
+.d70c .bub70c{left:16mm;right:44mm;top:238mm}
+.d70c .house70c{left:14mm;top:136mm;width:60mm}
+.d70c .corp70c{top:74mm}
+.d70c .cp70c{width:28mm}
+.d70c .cp70c.l img{left:-18.6mm}
+.d70c .cp70c.r img{right:auto;left:-18.6mm}
+.d70c .cp70c.r{transform:scaleX(-1)}
+.d70c .v70c{top:20mm}
+.d70c .cp70c{width:26mm}
+.d70c .cp70c.l img,.d70c .cp70c.r img{left:-20.4mm}
+.d70c .cp70c{width:25mm}.d70c .cp70c.l img,.d70c .cp70c.r img{left:-21.6mm}
+/* 70C 表面：参考チラシと同じ文字の大きさ・配置（縦書き3列を紙面いっぱいに） */
+.d70c .vc70c{position:absolute;writing-mode:vertical-rl;font-family:var(--fr);font-weight:700;color:#fff;margin:0;line-height:1;letter-spacing:0;z-index:2;text-shadow:0 .8mm 0 rgba(0,0,0,.06)}
+.d70c .vc70c .tcy{text-combine-upright:all;-webkit-text-combine:horizontal;color:#FFE45C}
+.d70c .vc70c.c1{left:136mm;top:9mm;font-size:110pt}
+.d70c .vc70c.c2{left:86mm;top:9mm;font-size:84pt}
+.d70c .vc70c.c3{left:37mm;top:15mm;font-size:84pt}
+.d70c .medal70c{left:3mm;top:24mm;width:30mm;height:30mm;box-shadow:inset 0 0 0 1mm var(--sk),inset 0 0 0 1.5mm #F5C342,0 .8mm 0 rgba(0,0,0,.12)}
+.d70c .medal70c::before,.d70c .medal70c::after{width:7mm;height:10mm;bottom:-6mm}
+.d70c .medal70c::before{left:7mm}
+.d70c .medal70c::after{right:7mm}
+.d70c .medal70c .y{font-size:6.4pt}
+.d70c .medal70c .n{font-size:26pt;line-height:1}
+.d70c .medal70c .n small{font-size:9pt}
+.d70c .medal70c .l{font-size:6pt;padding:0 2.4mm;margin-top:.6mm}
+.d70c .house70c{left:128mm;top:162mm;width:62mm}
+.d70c .cp70c{top:212mm;width:25mm;height:33mm}
+.d70c .cp70c.l{left:3mm}
+.d70c .cp70c.r{right:3mm}
+.d70c .cp70c .q{position:absolute;bottom:2mm;font-family:var(--fn);font-weight:900;font-size:16pt;color:#E2453B;transform:scaleX(1)}
+.d70c .cp70c.l .q{left:0}
+.d70c .cp70c.r .q{left:0}
+.d70c .ask70c{left:29mm;right:29mm;top:226mm}
+.d70c .ask70c .h{font-family:'Noto Serif JP','Shippori Mincho B1',serif;font-weight:900;font-size:15pt;color:#1D2B3A;letter-spacing:0}
+.d70c .ask70c .t{font-size:7.4pt;margin-top:1mm;line-height:1.55}
+.d70c .w70c{position:absolute;left:0;right:0;top:250mm;text-align:center;font-family:var(--fn);font-weight:900;font-size:19pt;color:#fff;letter-spacing:.02em;z-index:2}
+.d70c .bub70c{left:26mm;right:64mm;top:262mm;gap:3mm}
+.d70c .bub70c>div{height:28mm}
+.d70c .bub70c span{font-size:12.5pt}
+.d70c .curl70c{width:74mm;height:52mm}
+/* 70C：キャッチを替えても創業70年が目立つよう、メダルを少し大きく */
+.d70c .medal70c{left:3mm;top:22mm;width:36mm;height:36mm}
+.d70c .medal70c .n{font-size:31pt}
+.d70c .medal70c .y{font-size:7pt}
+.d70c .medal70c .l{font-size:6.6pt}
+
+/* 70C 裏面：参考チラシ（空き家のリスク）と同じ文字の大きさ・バランス */
+.d70c .bg70c{height:226mm}
+.d70c .sky70c{width:50mm;height:16mm;top:3mm}
+.d70c .ttl70c{top:4mm;font-size:27pt;letter-spacing:.04em}
+.d70c .cards70c{left:4mm;right:4mm;top:21mm;gap:2.4mm}
+.d70c .cards70c>div{grid-template-columns:27mm 1fr;padding:3mm 4mm 3.4mm 3mm;border-radius:2.4mm;min-height:36mm}
+.d70c .cards70c>div.w{grid-template-columns:34mm 1fr;min-height:28mm}
+.d70c .cards70c h3{font-family:var(--fn);font-weight:900;font-size:13.6pt;letter-spacing:0;border-bottom:none;background:linear-gradient(transparent 80%,#F5B800 80%);padding:0 0 1mm;display:inline-block}
+.d70c .cards70c p,.d70c .cards70c li{font-size:8pt;line-height:1.7;color:#333;margin-top:1.4mm}
+.d70c .th70c{left:2mm;right:2mm;top:130mm;height:84mm}
+.d70c .th70c>div{padding:0 4mm}
+.d70c .th70c p{font-family:var(--fr);font-weight:900;font-size:15pt;line-height:1.3;color:var(--bl);text-align:center}
+.d70c .th70c p em{font-style:normal;font-size:19pt;color:#1D5FA8}
+.d70c .th70c span{font-size:8.2pt;color:var(--bl);font-weight:700;margin-top:.8mm}
+.d70c .th70c .a{left:0;top:0;width:78mm;height:33mm}
+.d70c .th70c .b{right:0;top:0;width:80mm;height:35mm}
+.d70c .th70c .c{left:64mm;top:24mm;width:84mm;height:31mm;z-index:2}
+.d70c .th70c .d{left:66mm;top:54mm;width:80mm;height:30mm}
+.d70c .th70c .d1{left:16mm;top:37mm;width:8mm;height:6mm}
+.d70c .th70c .d2{left:22mm;top:45mm;width:5mm;height:4mm}
+.d70c .th70c .d3{right:24mm;top:39mm;width:8mm;height:6mm}
+.d70c .th70c .d4{right:20mm;top:47mm;width:5mm;height:4mm}
+.d70c .sp70c.bl{left:2mm;top:178mm;width:56mm;transform:none}
+.d70c .sp70c.br{right:2mm;top:178mm;width:56mm;transform:scaleX(-1)}
+.d70c .band70c{top:215mm;height:13mm;line-height:13mm;font-family:var(--fn);font-weight:900;font-size:19pt;letter-spacing:0;text-shadow:0 0 .6mm #3E7D21,.4mm .4mm 0 #3E7D21}
+.d70c .band70c b{font-size:22pt;margin:0 1mm}
+.d70c .trust70c{left:8mm;right:8mm;top:231mm;height:23mm;border-radius:12mm;display:block;padding:0}
+.d70c .trust70c .stamp{position:absolute;left:-3mm;top:-5mm;width:42mm;padding:1.4mm 0 1.8mm;transform:rotate(-8deg);background:#fff;border:.8mm solid var(--gr);border-radius:3mm;text-align:center;font-family:var(--fn);font-weight:900;font-size:8.6pt;line-height:1.3;color:var(--gr)}
+.d70c .trust70c .stamp b{font-size:15pt;color:#3E7D21}
+.d70c .trust70c .stamp em{font-style:normal;font-size:24pt;color:#E2453B;margin:0 .4mm}
+.d70c .trust70c .h{position:absolute;left:48mm;top:2mm;font-family:var(--fn);font-weight:900;font-size:16pt;color:var(--gr)}
+.d70c .trust70c .h small{font-size:9pt;margin-left:1mm}
+.d70c .trust70c .rec{position:absolute;left:12mm;right:6mm;top:12mm;display:flex;align-items:baseline;gap:1.4mm;white-space:nowrap}
+.d70c .trust70c .rec .k{font-family:var(--fn);font-weight:900;font-size:9pt;color:#fff;background:var(--gr);border-radius:99px;padding:.6mm 3mm;margin-left:3mm}
+.d70c .trust70c .rec .k:first-child{margin-left:0}
+.d70c .trust70c .rec b{font-family:var(--fn);font-weight:900;font-size:22pt;color:var(--gr);line-height:1}
+.d70c .trust70c .rec i{font-style:normal;font-family:var(--fn);font-weight:900;font-size:10pt;color:var(--gr)}
+.d70c .ft70c{left:9mm;right:9mm;top:258mm;grid-template-columns:1fr auto;gap:4mm;align-items:start}
+.d70c .ft70c .g{font-family:var(--fn);font-weight:900;font-size:10pt;color:#3E7D21}
+.d70c .ft70c .n{font-family:var(--fn);font-weight:900;font-size:30pt;line-height:1.05;color:var(--gr);letter-spacing:.02em}
+.d70c .ft70c .ad{font-size:8.2pt;margin-top:1mm}
+.d70c .ft70c .sm{font-size:6.4pt;margin-top:.6mm}
+.d70c .ft70c .q{font-size:9pt}
+.d70c .ft70c .tel{font-size:25pt;justify-content:flex-start}
+.d70c .ft70c .tel .ic svg{width:7mm;height:7mm}
+.d70c .ft70c .hr{font-size:7pt;text-align:left}
+.d70c .ft70c .ct{text-align:left;position:relative;padding-right:24mm}
+.d70c .ft70c .qrrow{position:absolute;right:0;top:0}
+.d70c .ft70c .qrimg{width:20mm;height:20mm}
+.d70c .sky70c{width:38mm;height:13mm;top:5mm}
+.d70c .ttl70c{font-size:24pt;top:5mm}
+.d70c .band70c{font-size:17pt}
+.d70c .band70c b{font-size:20pt}
+.d70c .trust70c .stamp{top:-1mm;left:-2mm}
+.d70c .trust70c .stamp{width:36mm;top:-2mm;left:-2mm;font-size:7.6pt}
+.d70c .trust70c .stamp b{font-size:13pt}
+.d70c .trust70c .stamp em{font-size:21pt}
+.d70c .trust70c .h{left:42mm}
+.d70c .trust70c .rec{left:40mm;gap:1mm}
+.d70c .trust70c .rec .k{font-size:8.2pt;padding:.4mm 2.4mm;margin-left:2.4mm}
+.d70c .trust70c .rec b{font-size:20pt}
+.d70c .sp70c.bl{left:6mm;top:170mm;width:44mm;transform:none}
+.d70c .sp70c.br{right:6mm;top:170mm;width:44mm;transform:none}
+.d70c .band70c{z-index:3}.d70c .sp70c.bl,.d70c .sp70c.br{z-index:1}
