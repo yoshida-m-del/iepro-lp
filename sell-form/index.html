@@ -194,7 +194,93 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   .day { min-height: 44px; }
   .badges li { width: 66px; height: 66px; font-size: 13px; }
 }
+
+/* ===== 赤×金テーマ（00Dチラシに合わせた見た目）：<html class="red"> のときだけ ===== */
+.rh, .rh-sec { display: none; }
+html.red { --red: #C8101C; --red-d: #7E0A10; --gold: #F5C518; --gold-d: #C8962A; --cream: #FFF8EC;
+  --gg: linear-gradient(180deg, #FFF6B8 0%, #FFD83A 42%, #E9A912 100%); }
+html.red body { background: var(--cream); color: #2A1A14; }
+html.red .hero-photo-wrap, html.red .wrap.hero { display: none; }
+html.red .rh, html.red .rh-sec { display: block; }
+html.red .demo-flag { background: #3A0608; color: #FFE3A0; }
+html.red .top { background: transparent; border: 0; }
+html.red .topbar { background: linear-gradient(90deg, var(--red-d), var(--red) 55%, var(--red-d)); border-bottom: 3px solid var(--gold); }
+html.red .topbar .logo { filter: brightness(0) invert(1); }
+html.red .topnote { color: #FFE9C2; font-weight: 700; }
+.rh { position: relative; overflow: hidden; color: #fff; border-bottom: 4px solid var(--gold); }
+.rh-bg { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.rh-bg img { width: 100%; height: 100%; object-fit: cover; }
+.rh::before { content: ""; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(ellipse at 45% 55%, rgba(200,16,28,.55) 0%, rgba(126,10,16,.82) 60%, rgba(70,4,8,.92) 100%); }
+.rh-in { position: relative; z-index: 2; padding-block: 22px 26px; display: grid; justify-items: center; text-align: center; }
+.rh-area { font-weight: 900; font-size: clamp(18px, 5vw, 26px); letter-spacing: .06em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.rh-lead { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 70px; text-align: left; font-weight: 900; font-style: italic; font-size: 15px; line-height: 1.4; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.rh-lead b { color: var(--gold); font-size: 20px; }
+.rh-big { font-weight: 900; font-size: clamp(44px, 13vw, 78px); line-height: 1.06; margin-top: 8px; letter-spacing: .01em;
+  background: var(--gg); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 1.5px #7E0A10; filter: drop-shadow(0 3px 0 #5A0608) drop-shadow(0 0 10px rgba(255,200,40,.35)); transform: skewX(-6deg); }
+.rh-big span { font-size: 1.12em; }
+.rh-medal { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 54px; width: 104px; height: 104px; border-radius: 50%; background: var(--gg);
+  box-shadow: 0 0 0 3px #fff8d0 inset, 0 0 0 5px var(--gold-d) inset, 0 4px 10px rgba(0,0,0,.4); color: #3A1A08; display: grid; place-items: center; align-content: center;
+  font-weight: 900; font-size: 13px; line-height: 1.3; text-align: center; transform: rotate(6deg); }
+.rh-medal span { color: var(--red); font-size: 18px; display: block; }
+.rh-sec { background: linear-gradient(180deg, #fff 0%, var(--cream) 100%); }
+.rh-sec .wrap { padding-block: 18px 22px; display: grid; gap: 16px; }
+.rh-types { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.rh-types li { font-weight: 900; font-size: 15px; padding: 8px 2px; border-left: 2px solid var(--gold); }
+.rh-types li:first-child { border-left: 0; }
+.rh-70 { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: center; background: linear-gradient(90deg, var(--red-d), var(--red)); color: #fff;
+  border-radius: 14px; padding: 14px; border: 2px solid var(--gold); }
+.rh-70b { width: 120px; height: 120px; border-radius: 50%; background: var(--gg); color: var(--red-d); display: grid; place-items: center; align-content: center; text-align: center;
+  box-shadow: 0 0 0 3px #fff8d0 inset, 0 0 0 5px var(--gold-d) inset; }
+.rh-70b .a { font-weight: 900; font-size: 15px; letter-spacing: .3em; padding-left: .3em; }
+.rh-70b .n { font-weight: 900; font-size: 46px; line-height: .95; font-style: italic; }
+.rh-70b .n small { font-size: 18px; }
+.rh-70b .s { font-size: 11px; font-weight: 700; font-style: italic; background: var(--red); color: #fff; border-radius: 99px; padding: 0 8px; margin-top: 2px; }
+.rh-70t .k { display: inline-block; background: var(--gg); color: #3A1A08; font-weight: 900; font-size: 13px; padding: 2px 10px; transform: skewX(-8deg); }
+.rh-70t .h { font-weight: 900; font-size: clamp(16px, 4.4vw, 21px); line-height: 1.4; margin-top: 6px; }
+.rh-70t .h b { color: var(--gold); }
+.rh-70t .h em { font-style: italic; font-size: 1.3em; color: var(--gold); }
+.rh-70t .t { font-size: 12.5px; margin-top: 6px; color: #FFE9C2; }
+.rh-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rh-ways > div { position: relative; border-radius: 10px; overflow: hidden; background: #fff; border: 2px solid var(--gold-d); display: grid; grid-template-columns: 42% 1fr; align-items: center; min-height: 96px; }
+.rh-ways img { width: 100%; height: 100%; object-fit: cover; }
+.rh-ways p { font-size: 12px; font-weight: 700; padding: 6px 8px 0; line-height: 1.35; }
+.rh-ways b { grid-column: 1 / -1; background: linear-gradient(90deg, var(--red-d), var(--red)); color: var(--gold); text-align: center; font-size: 20px; font-style: italic; padding: 4px; }
+.rh-ways > div { grid-template-rows: 1fr auto; }
+.rh-ways img { grid-row: 1; }
+.rh-badges { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 10px; }
+.rh-badges li { width: 80px; height: 80px; border-radius: 50%; background: var(--gg); color: var(--red-d); display: grid; place-items: center; text-align: center; font-weight: 900; font-size: 17px; line-height: 1.2;
+  box-shadow: 0 0 0 3px #fff8d0 inset, 0 0 0 5px var(--gold-d) inset, 0 3px 6px rgba(0,0,0,.2); }
+.rh-form { text-align: center; font-weight: 900; font-size: clamp(18px, 5vw, 24px); color: var(--red-d); margin-top: 4px; }
+.rh-form b { background: linear-gradient(transparent 60%, rgba(245,197,24,.6) 60%); }
+.rh-note { text-align: center; font-size: 13px; color: #6A4A3A; }
+/* フォーム部分 */
+html.red .step { border: 2px solid #EBC77A; box-shadow: 0 2px 0 #EBC77A; }
+html.red .step h2 { background: linear-gradient(90deg, var(--red-d), var(--red)); color: #fff; margin: -24px -24px 0; padding: 12px 20px; border-radius: 10px 10px 0 0; border-bottom: 3px solid var(--gold); }
+html.red .num { background: var(--gg); color: var(--red-d); font-weight: 900; }
+html.red .req { background: var(--red); }
+html.red .choice input:checked + label { border-color: var(--red); background: #FFF0D6; box-shadow: 0 0 0 2px var(--gold) inset; }
+html.red .day[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
+html.red .check input { accent-color: var(--red); }
+html.red .maplink { color: var(--red); }
+html.red .btn.primary { background: linear-gradient(180deg, #E8202C, var(--red-d)); color: #FFE9A8; border: 2px solid var(--gold); box-shadow: 0 3px 0 #5A0608; font-size: 20px; }
+html.red .telbox { background: linear-gradient(90deg, var(--red-d), var(--red) 55%, var(--red-d)); border: 2px solid var(--gold); }
+html.red .telbox .no { color: var(--gold); font-style: italic; font-size: 30px; }
+html.red .confirm dt { color: #8A5A3A; }
+@media (max-width: 560px) {
+  html.red .step h2 { margin: -18px -18px 0; }
+  .rh-lead { position: static; text-align: center; margin-top: 4px; }
+  .rh-medal { position: static; margin-top: 10px; width: 92px; height: 92px; font-size: 12px; }
+  .rh-70 { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .rh-types li { font-size: 13px; }
+  .rh-badges li { width: 70px; height: 70px; font-size: 15px; }
+}
 </style>
+<script>
+  // 00Dチラシ（赤×金）のQRから来たときは、同じデザインで表示する
+  (function () { var m = location.search.match(/[?&]f=([\w-]+)/); if ((m && m[1] === '00D') || /[?&]theme=red/.test(location.search) || window.FORM_THEME === 'red') document.documentElement.classList.add('red'); })();
+</script>
 
 <div class="demo-flag"><div class="wrap">フォーム案（デモ）：入力内容はどこにも送信・保存されません</div></div>
 
@@ -206,6 +292,32 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
         <img class="logo" src="images/logo-blue.png" alt="いえプロ不動産（株式会社Gハウス いえプロ不動産）" width="170" height="28">
       </picture>
       <span class="topnote">注文住宅のGハウスが手がける<br>不動産売却サービス</span>
+    </div>
+  </div>
+  <!-- 赤×金のデザイン（00Dチラシと同じ見た目）。?f=00D などで開いたときだけ表示 -->
+  <div class="rh" aria-label="城東区・鶴見区・旭区 限定 不動産売却 大募集">
+    <div class="rh-bg"><img src="images/shop-interior-004.jpg" alt=""><img src="images/office-front-01.jpg" alt=""></div>
+    <div class="wrap rh-in">
+      <p class="rh-area">城東区・鶴見区・旭区 限定</p>
+      <p class="rh-lead">ご自宅の<b>売却</b>を<br>お考えの方へ</p>
+      <p class="rh-big">不動産売却<br><span>大募集！</span></p>
+      <div class="rh-medal"><span>地域密着</span>の<br>不動産会社</div>
+    </div>
+  </div>
+  <div class="rh-sec">
+    <div class="wrap">
+      <ul class="rh-types"><li>戸建て</li><li>マンション</li><li>土地</li><li>空き家</li></ul>
+      <div class="rh-70">
+        <div class="rh-70b"><p class="a">創業</p><p class="n">70<small>年</small></p><p class="s">Since 1957</p></div>
+        <div class="rh-70t"><p class="k">地域に根ざした実績で</p><p class="h">だから、<b>安心</b>して任せられる<br><em>不動産売却。</em></p><p class="t">長年の実績と地域の信頼で、大切な不動産の売却をサポートします。</p></div>
+      </div>
+      <div class="rh-ways">
+        <div><img src="images/staff-document-046.jpg" alt=""><p>できるだけ<br>高く売りたい方</p><b>仲介売却</b></div>
+        <div><img src="images/staff-consult-085.jpg" alt=""><p>早く・確実に<br>売却したい方</p><b>直接買取</b></div>
+      </div>
+      <ul class="rh-badges"><li>査定<br>無料</li><li>秘密<br>厳守</li><li>相談<br>無料</li></ul>
+      <p class="rh-form">無料査定・ご相談の<b>ご予約フォーム</b></p>
+      <p class="rh-note">約1分で完了・無理な営業はいたしません</p>
     </div>
   </div>
   <div class="hero-photo-wrap">
@@ -464,7 +576,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
     '売るかどうか、まず金額を知りたい'
   ];
   // どのチラシのQRから来たか（URLの ?f=05 など）
-  var FLYERS = { '05': '05 雑誌風（住み替え）', '06': '06 紺の高級感（相続・空き家）', '29': '29 ミニマル（問いかけ）', '30': '30 数字を大きく', '00': '00 営業ラフ清書版' };
+  var FLYERS = { '05': '05 雑誌風（住み替え）', '06': '06 紺の高級感（相続・空き家）', '29': '29 ミニマル（問いかけ）', '30': '30 数字を大きく', '00': '00 営業ラフ清書版', '00B': '00B 営業ラフ別案（親しみ・白×オレンジ）', '00C': '00C 営業ラフ別案（信頼・スタッフ写真×ネイビー）', '00D': '00D 営業ラフ別案（インパクト・赤×黄）', '70': '70 シニア向け（創業70年目）', '70B': '70B シニア向け・地元密着（1957年創業）', '70C': '70C 創業70年・イラスト版' };
   var srcMatch = location.search.match(/[?&]f=([\w-]+)/);
   var SRC = srcMatch ? (FLYERS[srcMatch[1]] || 'チラシ（' + srcMatch[1] + '）') : '';
   $('#src-note').textContent = SRC ? '今回の流入元：' + SRC : '今回の流入元：URLにチラシの指定なし（例：このページのURLの末尾に ?f=05 を付けると「05 雑誌風」として記録）';
