@@ -896,6 +896,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 </div>
 
 <script>
+  // URLを開いたときは、前回見ていた位置ではなく必ずページの最上部から表示する
+  // （#form など、ページ内の場所を指定したリンクから来たときはその場所へ）
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (!location.hash) {
+    scrollTo(0, 0);
+    addEventListener('pageshow', (e) => { if (!e.persisted) scrollTo(0, 0); }); // 「戻る」で戻ったときは元の位置のまま
+  }
+
   // ヘッダーの下線とスクロール表示
   const header = document.querySelector('.site-header');
   addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 8), { passive: true });
