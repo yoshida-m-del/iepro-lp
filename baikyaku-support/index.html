@@ -778,7 +778,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 
           <fieldset class="field" data-field="date1">
             <legend>ご希望の日時<span class="req">必須</span></legend>
-            <p class="hint">ご予約は 9:00〜18:00 の1時間ごとです。火曜日・水曜日は定休日のため選べません。</p>
+            <p class="hint">ご予約は 9:00〜18:00 の1時間ごとです。火曜日・水曜日（定休日）と、年末年始などの休業日は選べません。</p>
 
             <div class="pick-tabs" role="tablist" aria-label="希望の切り替え">
               <button type="button" role="tab" class="pick-tab on" data-pick="1" aria-selected="true"><span class="pt-label">第1希望<span class="req">必須</span></span><span class="pt-val" id="pv1">未選択</span></button>
@@ -938,6 +938,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
     document.getElementById('consult-form').before(note);
   }
   const CLOSED_DAYS = [2, 3]; // 定休日：0=日 1=月 2=火 3=水 4=木 5=金 6=土
+  // 会社の年間休日カレンダー（令和8年度 Gハウス年間日程表・2026年8月〜2027年7月）に合わせた例外。
+  // 火・水以外の休業日（年末年始・ゴールデンウィーク）
+  const CLOSED_DATES = [
+    '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-31',
+    '2027-01-01', '2027-01-02', '2027-01-03',
+    '2027-05-01', '2027-05-02', '2027-05-03',
+  ];
+  // 火・水でも営業する日（年明けの振替出勤）
+  const OPEN_DATES = ['2027-01-05', '2027-01-06'];
 
   const form = document.getElementById('consult-form');
   const confirmBox = document.getElementById('confirm');
@@ -957,7 +966,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const minD = new Date(today); minD.setDate(minD.getDate() + 1);
   const maxD = new Date(today); maxD.setDate(maxD.getDate() + DAYS_AHEAD);
-  const selectable = (d) => d >= minD && d <= maxD && !CLOSED_DAYS.includes(d.getDay());
+  const isClosed = (d) => { const s = ymd(d); return CLOSED_DATES.includes(s) || (CLOSED_DAYS.includes(d.getDay()) && !OPEN_DATES.includes(s)); };
+  const selectable = (d) => d >= minD && d <= maxD && !isClosed(d);
 
   const pick = { active: 1, view: new Date(minD.getFullYear(), minD.getMonth(), 1) };
   const grid = document.getElementById('cal-grid');
@@ -984,7 +994,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
       const is1 = hv('date1') === s, is2 = hv('date2') === s;
       if (is1) b.classList.add('s1');
       if (is2) { b.classList.add('s2'); const t = document.createElement('span'); t.className = 'tag2'; t.textContent = '2'; t.setAttribute('aria-hidden', 'true'); b.append(t); }
-      const why = CLOSED_DAYS.includes(d.getDay()) ? '、定休日' : (!ok ? '、選択できません' : '');
+      const why = isClosed(d) ? '、休業日' : (!ok ? '、選択できません' : '');
       b.setAttribute('aria-label', `${m + 1}月${day}日 ${WD[d.getDay()]}曜日${why}${is1 ? '、第1希望' : ''}${is2 ? '、第2希望' : ''}`);
       b.setAttribute('aria-pressed', String(hv('date' + pick.active) === s));
       b.addEventListener('click', () => {
