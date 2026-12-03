@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1FWXxJRgbmpv_GIH_NWnlKtvSinftEOx9XTHZO2x_nTQ';
 
 // お知らせメールの送り先。空のままなら、このスクリプトを公開したGoogleアカウント宛てに届きます。
 // 複数人に送る場合はカンマ区切りで書きます（例：'a@example.com,b@example.com'）。
-const NOTIFY_TO = '';
+const NOTIFY_TO = 'info@iepro-fudosan.com';
 
 // true にすると、メールアドレスを入力したお客様へ受付完了メールを自動で送ります。
 const SEND_AUTO_REPLY = false;
