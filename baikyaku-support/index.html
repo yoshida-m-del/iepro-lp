@@ -896,13 +896,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 </div>
 
 <script>
-  // URLを開いたときは、前回見ていた位置ではなく必ずページの最上部から表示する
-  // （#form など、ページ内の場所を指定したリンクから来たときはその場所へ）
+  // URLを開いたときは、前回見ていた位置ではなく必ずページの最上部から表示する。
+  // メール等のボタンで使う「#form」付きのリンクだけは、申し込みフォームの位置へ移動する。
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  if (!location.hash) {
-    scrollTo(0, 0);
-    addEventListener('pageshow', (e) => { if (!e.persisted) scrollTo(0, 0); }); // 「戻る」で戻ったときは元の位置のまま
+  if (location.hash !== '#form') {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    scrollTo({ top: 0, behavior: 'instant' });
+    addEventListener('pageshow', (e) => { if (!e.persisted) scrollTo({ top: 0, behavior: 'instant' }); }); // 「戻る」で戻ったときは元の位置のまま
   }
+  // ページ内のボタン（#support など）を押しても、URLに「#…」を付けない。
+  // 付くと、そのURLを共有・再読み込みしたときにページの途中から開いてしまうため。
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute('href').length < 2) return;
+    const target = document.getElementById(a.getAttribute('href').slice(1));
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   // ヘッダーの下線とスクロール表示
   const header = document.querySelector('.site-header');
