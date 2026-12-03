@@ -906,7 +906,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   // TODO: Google Apps Script を「ウェブアプリ」として公開したときのURL（https://script.google.com/macros/s/…/exec）を貼り付けてください。
   //       空のままだと、パソコン上の確認（localhost）では送信せずに完了画面だけ表示し、
   //       公開ページではフォームの上にお電話のご案内を出して送信を止めます。手順は gas/baikyaku-support_設定手順.md を参照。
-  const FORM_ENDPOINT = '';
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz3UUH_amx06s6q97kb8am7KGXcb2l-d4Eqpz9Qv7d1o6x1oRZhU-zh3mfFaMP6Qqf1/exec';
   const IS_LOCAL = ['localhost', '127.0.0.1', ''].includes(location.hostname);
   // 送信先が未設定の間は、フォームの上に電話での受付をご案内する
   if (!FORM_ENDPOINT && !IS_LOCAL) {

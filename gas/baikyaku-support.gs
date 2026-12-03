@@ -10,6 +10,10 @@
 // ===== 設定 =====
 const SHEET_NAME = '受付一覧';
 
+// 記録先のスプレッドシート（「Gハウス 売却相談フォーム 受付一覧」）のID。
+// ウェブアプリから確実に書き込めるよう、IDで開きます。
+const SPREADSHEET_ID = '1FWXxJRgbmpv_GIH_NWnlKtvSinftEOx9XTHZO2x_nTQ';
+
 // お知らせメールの送り先。空のままなら、このスクリプトを公開したGoogleアカウント宛てに届きます。
 // 複数人に送る場合はカンマ区切りで書きます（例：'a@example.com,b@example.com'）。
 const NOTIFY_TO = '';
@@ -53,7 +57,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
     const row = [
       data.receivedAt, data.type, data.store, data.date1, data.time1, data.date2, data.time2,
       data.name, data.tel, data.email, data.kind, data.address, data.message, '未対応',
@@ -69,6 +73,14 @@ function doPost(e) {
   return json_({ ok: true });
 }
 
+// 初回設定用：エディタでこの関数を選んで実行し、表示される承認画面で「すべて選択」にチェックして許可する。
+// （スプレッドシートの編集とメール送信の権限がそろっているかを確かめます）
+function authorize() {
+  const name = SpreadsheetApp.openById(SPREADSHEET_ID).getName();
+  const quota = MailApp.getRemainingDailyQuota();
+  Logger.log('OK：「' + name + '」に記録できます。今日あと ' + quota + ' 通メールを送れます。');
+}
+
 // ブラウザでURLを開いたときの動作確認用
 function doGet() {
   return ContentService.createTextOutput('いえプロ不動産 売却相談フォーム 受付中');
@@ -77,7 +89,7 @@ function doGet() {
 // ===== お知らせメール =====
 function notifyStaff_(d) {
   const to = NOTIFY_TO || Session.getEffectiveUser().getEmail();
-  const sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+  const sheetUrl = SpreadsheetApp.openById(SPREADSHEET_ID).getUrl();
   const body = [
     'LPの売却相談フォームから、新しいお申し込みがありました。',
     '',
