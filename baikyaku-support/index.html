@@ -903,6 +903,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     scrollTo({ top: 0, behavior: 'instant' });
     addEventListener('pageshow', (e) => { if (!e.persisted) scrollTo({ top: 0, behavior: 'instant' }); }); // 「戻る」で戻ったときは元の位置のまま
+  } else {
+    // 画像の読み込みで位置がずれるので、読み込み後にもう一度フォームの位置へ合わせる
+    addEventListener('load', () => document.getElementById('form').scrollIntoView({ behavior: 'instant', block: 'start' }));
   }
   // ページ内のボタン（#support など）を押しても、URLに「#…」を付けない。
   // 付くと、そのURLを共有・再読み込みしたときにページの途中から開いてしまうため。
