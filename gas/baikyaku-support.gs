@@ -23,6 +23,9 @@ const SEND_AUTO_REPLY = false;
 
 const MAX_LEN = 2000; // 1項目あたりの最大文字数（いたずら対策）
 
+// 受付一覧の「LP名」列に入る値（この受付一覧には複数のLPから申し込みが入るため）
+const LP_NAME = '売却サポートLP';
+
 // ===== 受付処理 =====
 function doPost(e) {
   const p = (e && e.parameter) || {};
@@ -58,11 +61,16 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
-    const row = [
-      data.receivedAt, data.type, data.store, data.date1, data.time1, data.date2, data.time2,
-      data.name, data.tel, data.email, data.kind, data.address, data.message, '未対応',
-    ].map(asText_);
-    sheet.appendRow(row);
+    // 見出しの名前を見て、その列に書き込む（列の並びが変わっても、ずれないように）
+    const values = {
+      '受付日時': data.receivedAt, 'ご相談の種類': data.type, 'ご希望の店舗': data.store,
+      '第1希望日': data.date1, '第1希望時間帯': data.time1, '第2希望日': data.date2, '第2希望時間帯': data.time2,
+      'お名前': data.name, '電話番号': data.tel, 'メールアドレス': data.email,
+      '物件の種類': data.kind, '物件の所在地': data.address, 'ご相談内容': data.message,
+      '対応状況': '未対応', 'LP名': LP_NAME,
+    };
+    const headers = headers_(sheet, Object.keys(values));
+    sheet.appendRow(headers.map(h => asText_(values[h] || '')));
   } finally {
     lock.releaseLock();
   }
@@ -141,6 +149,19 @@ function autoReply_(d) {
 }
 
 // ===== 補助 =====
+// 1行目の見出しを読み、足りない見出し（例：LP名）があれば右端に追加して返す
+function headers_(sheet, labels) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  labels.forEach(label => {
+    if (!headers.includes(label)) {
+      headers.push(label);
+      sheet.getRange(1, headers.length).setValue(label).setFontWeight('bold');
+    }
+  });
+  return headers;
+}
+
 function clean_(v) {
   return String(v == null ? '' : v).trim().slice(0, MAX_LEN);
 }
