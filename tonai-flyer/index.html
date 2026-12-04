@@ -308,6 +308,20 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .sy-h{line-height:1.15}
 .sy-l{margin-top:0;line-height:1;align-items:baseline}
 .sy-l .sp,.sy-l .p,.sy-l .nt{line-height:1}
+/* 写真なし版:左に大きな間取り図、右に価格と物件の詳しい情報 */
+.simple{display:flex;gap:18px;height:600px}
+.simple .fp{width:380px;height:100%}
+.s-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.s-pr{position:relative;background:#fff;border-radius:14px;padding:26px 16px 12px;border:3px solid var(--main);flex-shrink:0}
+.s-pr .price{height:78px}
+.s-tag{position:absolute;top:-15px;left:14px;background:var(--accent);color:#fff;font-size:17px;font-weight:700;line-height:28px;padding:0 16px;border-radius:20px;
+  transform:rotate(-4deg);box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+.spec{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px 16px;display:flex;flex-direction:column;overflow:hidden}
+.sp-row{flex:1;display:flex;align-items:center;gap:10px;border-bottom:1.5px dashed color-mix(in srgb, var(--main) 30%, #fff);min-height:0}
+.sp-row:last-child{border-bottom:none}
+.sp-row .k{flex-shrink:0;width:92px;text-align:center;background:color-mix(in srgb, var(--main) 14%, #fff);color:color-mix(in srgb, var(--main) 75%, #000);
+  font-size:14px;font-weight:700;line-height:26px;border-radius:13px}
+.sp-row .vv{flex:1;min-width:0;font-size:19px;font-weight:700;color:#222;white-space:nowrap;overflow:hidden}
 .pr{height:142px}
 .price{font-size:72px;height:76px}
 .qr .empty{width:86px;height:86px;border:1px dashed var(--sub);color:var(--sub);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -465,7 +479,8 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
   </aside>
 
   <main class="stage">
-    <div class="stagebar">プレビュー(A4縦 794×1123px)— 文字をクリックすると直接修正できます
+    <div class="stagebar"><b style="color:var(--main)">チラシの種類</b>
+      <select id="styleSel" data-bind="style"><option value="photo">写真・リフォームあり</option><option value="simple">写真なし(リフォームなし)</option></select>
       <span style="flex:1"></span>表示倍率
       <select id="zoom"><option value="fit">画面に合わせる</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
     </div>
@@ -598,6 +613,7 @@ function newFlyer(){
   return {
     id: uid(), createdAt: Date.now(), updatedAt: Date.now(), branch: settings.lastBranch === 'tokyo' ? 'tokyo' : 'osaka',
     prop: {mansion:'', room:'', floor:null, layout:'', area:null, ldk:null, balcony:null, direction:'', price:null, kanri:null, shuzen:null, built:'', units:null, status:'', delivery:''},
+    style: 'photo',   // 'photo'=写真・リフォームあり / 'simple'=写真なし(リフォームなしの物件向け)
     reno: [], renoTitle: 'リフォーム内容',
     torihiki: '', expiry: endOfMonth(),
     photos: [], slots: [null, null, null, null, null], floorplan: '',
@@ -674,6 +690,23 @@ function flyerHTML(){
   const pay = F.pay;
   const payNote = pay.show ? `※お支払い例:借入額${isBlank(pay.loan) ? '[○,○○○]' : fmt(pay.loan)}万円・頭金${isBlank(pay.down) ? '[○○○]' : fmt(pay.down)}万円・${pay.rateType || '変動金利'}年${isBlank(pay.rate) ? '[○.○○]' : pay.rate}%(${jpDate(todayISO())}現在)・返済${isBlank(pay.years) ? '[○○]' : pay.years}年・元利均等・ボーナス払いなしの場合。管理費等別途。金利は変動する場合があります。` : '';
 
+  // 写真なし版(リフォームなしの物件向け):写真とリフォーム内容の代わりに、大きな間取り図と物件の詳しい情報を載せる
+  const simple = F.style === 'simple';
+  const fpHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}" alt="間取り図">` : '<span class="empty">間取り図を設定</span>';
+  const priceHTML = `<div class="price" id="fitPrice">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
+      <div class="pl2"><span class="pill">${ed('prop.room', roomTxt, PH.room)}</span><span class="spc" id="fitSpc">${ed('prop.layout', p.layout, PH.layout)}・${ed('prop.area', isBlank(p.area) ? null : fmt(p.area, 2), PH.area, {num:1})}㎡・${ed('prop.floor', p.floor, PH.floor, {num:1})}階</span></div>
+      ${pay.show ? `<div class="pay" data-goto="tab:t4">月々 約<b>${isBlank(pay.monthly) ? '[○.○]' : esc(pay.monthly)}</b>万円※</div>` : ''}`;
+  const specRows = simple ? [
+    ...(isBlank(p.ldk) ? [] : [['LDK', `約${ed('prop.ldk', p.ldk, PH.ldk, {num:1})}帖`]]),
+    ['バルコニー', `${ed('prop.balcony', isBlank(p.balcony) ? null : fmt(p.balcony, 2), PH.balcony, {num:1})}㎡(${ed('prop.direction', dir, PH.direction)})`],
+    ['築年月', ed('prop.built', p.built, PH.built)],
+    ['総戸数', `${ed('prop.units', p.units, PH.units, {num:1})}戸`],
+    ['管理費', `月額${ed('prop.kanri', isBlank(p.kanri) ? null : fmt(p.kanri), '[○○,○○○]', {num:1})}円`],
+    ['修繕積立金', `月額${ed('prop.shuzen', isBlank(p.shuzen) ? null : fmt(p.shuzen), '[○○,○○○]', {num:1})}円`],
+    ['現況', ed('prop.status', p.status, PH.status)],
+    ['引渡し', ed('prop.delivery', p.delivery, PH.delivery)]
+  ].map(([k, val]) => `<div class="sp-row"><span class="k">${k}</span><span class="vv">${val}</span></div>`).join('') : '';
+
   const sy = F.seiyaku;
   const qr = qrDataURL(qrTarget());
   const logo = logoSrc(s);
@@ -690,24 +723,26 @@ function flyerHTML(){
     </div>
   </div>
 
-  <div class="blk photos" id="bPh">
-    <div class="fp"><div class="fp-img" data-goto="tab:t1">${F.floorplan ? `<img src="${imgURL(F.floorplan)}" alt="間取り図">` : '<span class="empty">間取り図を設定</span>'}</div></div>
+  ${simple ? `<div class="blk simple" id="bPh">
+    <div class="fp"><div class="fp-img" data-goto="tab:t1">${fpHTML}</div></div>
+    <div class="s-r">
+      <div class="s-pr"><span class="s-tag">販売価格</span>${priceHTML}</div>
+      <div class="spec">${specRows}</div>
+    </div>
+  </div>` : `<div class="blk photos" id="bPh">
+    <div class="fp"><div class="fp-img" data-goto="tab:t1">${fpHTML}</div></div>
     <div class="mid">${slot(0)}${slot(1)}</div>
     <div class="rcol">${slot(2)}${slot(3)}${slot(4)}</div>
   </div>
 
   <div class="blk pr" id="bPr">
-    <div class="pl">
-      <div class="price" id="fitPrice">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
-      <div class="pl2"><span class="pill">${ed('prop.room', roomTxt, PH.room)}</span><span class="spc" id="fitSpc">${ed('prop.layout', p.layout, PH.layout)}・${ed('prop.area', isBlank(p.area) ? null : fmt(p.area, 2), PH.area, {num:1})}㎡・${ed('prop.floor', p.floor, PH.floor, {num:1})}階</span></div>
-      ${pay.show ? `<div class="pay" data-goto="tab:t4">月々 約<b>${isBlank(pay.monthly) ? '[○.○]' : esc(pay.monthly)}</b>万円※</div>` : ''}
-    </div>
+    <div class="pl">${priceHTML}</div>
     <div class="renobox" id="renoBox">
       <div class="reno-h">${ed('renoTitle', F.renoTitle, 'リフォーム内容')}</div>
       ${shown.length ? `<ul class="${shown.length > 4 ? 'two' : ''}">${shown.map((r, i) => `<li data-i="${i}"><span>・</span><span class="tx" contenteditable="true" spellcheck="false" data-edit="reno.${i}" data-ph="">${esc(r)}</span></li>`).join('')}</ul>`
         : `<ul><li data-goto="tab:t2"><span>・</span><span class="ph">[リフォーム内容を入力]</span></li></ul>`}
     </div>
-  </div>
+  </div>`}
 
   <div class="blk sy" id="bSy">
     <div class="sy-h" data-goto="tab:t4">マンション棟内成約事例</div>
@@ -758,10 +793,11 @@ function fitText(el, base, min){
   return el.scrollWidth <= el.clientWidth + 0.5;
 }
 
-const PHOTO_H = 440;
+const PHOTO_H = 440, SIMPLE_H = 600;
 function layoutPass(){
   const host = $('#pageHost');
-  const info = {renoShown:0, renoTotal:F.reno.filter(x => x.trim()).length, photoH:PHOTO_H, infoOverflow:false, pageOverflow:false, fitFail:[]};
+  const simple = F.style === 'simple', baseH = simple ? SIMPLE_H : PHOTO_H, minH = simple ? 420 : 330, rowName = simple ? '間取り図の段' : '写真の段';
+  const info = {renoShown:0, renoTotal:simple ? 0 : F.reno.filter(x => x.trim()).length, photoH:baseH, baseH, rowName, infoOverflow:false, pageOverflow:false, fitFail:[]};
   if (!fitText(host.querySelector('#fitLabel'), 24, 14)) info.fitFail.push('リボンの文字');
   // 見出し1行目は緑の大きな文字と後ろの「の」をまとめて縮める
   const t1 = host.querySelector('#fitSub'), g = t1.querySelector('.g'), tail = t1.querySelector('.tail');
@@ -781,21 +817,22 @@ function layoutPass(){
   const box = host.querySelector('#renoBox');
   const items = [...host.querySelectorAll('.renobox li[data-i]')];
   let shown = items.length;
-  const over = () => box.scrollHeight > box.clientHeight + 1;
+  const over = () => !!box && box.scrollHeight > box.clientHeight + 1;
   while (over() && shown > 1){ shown--; items[shown].style.display = 'none'; }
   info.renoShown = shown; info.infoOverflow = over();
-  // ② A4に収まらないときは、写真の段を低くする
+  host.querySelectorAll('.spec .vv').forEach(el => fitText(el, 19, 12));
+  // ② A4に収まらないときは、写真の段(写真なし版は間取り図の段)を低くする
   const inner = host.querySelector('#inner');
   const pageOver = () => inner.scrollHeight > inner.clientHeight + 1;
-  let h = PHOTO_H; const phb = host.querySelector('#bPh');
+  let h = baseH; const phb = host.querySelector('#bPh');
   phb.style.height = h + 'px';
-  while (pageOver() && h > 330){ h -= 10; phb.style.height = h + 'px'; }
+  while (pageOver() && h > minH){ h -= 10; phb.style.height = h + 'px'; }
   info.photoH = h; info.pageOverflow = pageOver();
   layoutInfo = info;
   const n = $('#layoutNotice'); const msgs = [];
   if (info.renoTotal > 6) msgs.push(`リフォーム内容は${info.renoTotal}件中6件まで表示しています`);
   if (shown < Math.min(6, info.renoTotal)) msgs.push(`緑の枠に収めるため、リフォーム内容を${shown}件に減らしました`);
-  if (h < PHOTO_H) msgs.push(`A4に収めるため、写真の段を${h}pxに下げました`);
+  if (h < baseH) msgs.push(`A4に収めるため、${rowName}を${h}pxに下げました`);
   const errs = [];
   if (info.infoOverflow) errs.push('リフォーム内容が緑の枠に収まりません。項目を短くしてください');
   if (info.pageOverflow) errs.push('内容がA4に収まりません。コピーや注記を短くしてください');
@@ -1575,13 +1612,25 @@ $('#btnFpUpload').addEventListener('click', () => $('#fileFp').click());
 $('#fileFp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; F.floorplan = await shrinkImage(await readFile(f), 1400, 'image/png'); e.target.value = ''; showFpPrev(); touch(); render(); });
 
 /* ================= copy generation ================= */
+const RENO_COPY = {angle:'フルリノベーション済み', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'};
+const SIMPLE_COPY = {angle:'同じマンションの売り物件', sub:'同じマンション', subTail:'の', main:'お部屋が売りに出ました'};
+// チラシの種類を切り替えたら、見出しも種類に合ったものにする(リフォームなしの物件に「リノベーション済み」と出さない)
+$('#styleSel').addEventListener('change', () => {
+  const c = F.copy, simple = F.style === 'simple';
+  const isReno = /リノベ|リフォーム/.test((c.sub || '') + (c.main || ''));
+  const isSimpleDefault = c.sub === SIMPLE_COPY.sub && c.main === SIMPLE_COPY.main;
+  const to = simple && isReno ? SIMPLE_COPY : !simple && isSimpleDefault ? RENO_COPY : null;
+  if (to) Object.assign(F.copy, {sub:to.sub, subTail:to.subTail, main:to.main});
+  F.copyOptions = genCopyLocal(); renderCopyOpts(); syncInputs(); touch(); render();
+  if (to) toast(`見出しを「${to.sub}${to.subTail}${to.main}」に変えました(⑤コピーで変更できます)`);
+});
 function genCopyLocal(){
-  const p = F.prop; const reno = F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join(''));
+  const p = F.prop; const reno = F.style !== 'simple' && (F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join('')));
   const lay = p.layout || '', fl = isBlank(p.floor) ? '' : p.floor + '階', dir = p.direction ? (p.direction.replace(/向き$/, '') + '向き') : '';
   const area = isBlank(p.area) ? '' : fmt(p.area, 2) + '㎡';
   // 見出しは横幅いっぱいに大きく出す。価格より大きな文字のまま収まる長さ:1行目(緑)9文字まで、2行目11文字まで
   const opts = [];
-  if (reno) opts.push({angle:'フルリノベーション済み', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'});
+  opts.push(reno ? RENO_COPY : SIMPLE_COPY);
   opts.push(reno ?{angle:'リフォーム済みの安心感', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'}
                  : {angle:'同じマンション内での住み替え', sub:'同じマンション', subTail:'で', main:'住み替えませんか？'});
   opts.push({angle:'ご親族の近居', sub:'ご家族の近く', subTail:'に', main:'もうひと部屋いかがですか？'});
@@ -1598,7 +1647,7 @@ $('#btnGenCopyAI').addEventListener('click', async () => {
   const btn = $('#btnGenCopyAI'); btn.disabled = true; btn.textContent = '生成中…';
   try {
     const p = F.prop;
-    const facts = {マンション名:p.mansion, 部屋:p.room, 所在階:p.floor, 間取り:p.layout, 専有面積:p.area, LDK帖:p.ldk, 向き:p.direction, 価格万円:p.price, 築年月:p.built, リノベ内容:F.reno};
+    const facts = {マンション名:p.mansion, 部屋:p.room, 所在階:p.floor, 間取り:p.layout, 専有面積:p.area, LDK帖:p.ldk, 向き:p.direction, 価格万円:p.price, 築年月:p.built, リノベ内容:F.style === 'simple' ? 'なし(リフォームされていない物件。リノベ・リフォームに触れない見出しにする)' : F.reno};
     const prompt = `マンション1棟の全住戸ポストに配る「棟内チラシ」のキャッチコピー案を3つ作ってください。読み手は同じマンションの住民です。
 物件情報:${JSON.stringify(facts)}
 条件:
@@ -1665,7 +1714,7 @@ function runChecks(){
   const others = FIELDS.filter(([k]) => !['price','layout','area'].includes(k) && isBlank(p[k])).map(f => f[1].replace(/\(.*\)/, ''));
   if (others.length) add('warn', `未入力の物件項目があります(チラシに仮表示が入ります):${others.join('、')}`, null, 't2');
   const sy = F.seiyaku; if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
-  const empty = F.slots.filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
+  const empty = F.style === 'simple' ? 0 : F.slots.filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
   if (!F.floorplan) add('warn', '間取り図が未設定です。', null, 't1');
   if (!F.copy.sub || !F.copy.main) add('warn', 'キャッチコピーが未入力です。', null, 't5');
   // 使用制限語
@@ -1675,7 +1724,7 @@ function runChecks(){
   if (layoutInfo.renoTotal > layoutInfo.renoShown) add('info', `リノベーション項目は${layoutInfo.renoTotal}件中${layoutInfo.renoShown}件を表示しています。`, null, 't2');
   { const c = F.copy, n1 = (c.sub || '').length + (c.subTail || '').length * 0.7, n2 = (c.main || '').length;
     if (n1 > 9.5 || n2 > 11.5) add('warn', `見出しが長いため文字が価格より小さくなり、目立ちにくくなっています。1行目は9文字、2行目は11文字くらいまでがおすすめです(今:1行目${(c.sub || '').length + (c.subTail || '').length}文字・2行目${n2}文字)。`, null, 't5'); }
-  if (layoutInfo.photoH < PHOTO_H) add('info', `A4に収めるため写真の段を${layoutInfo.photoH}pxに下げています。`);
+  if (layoutInfo.photoH < (layoutInfo.baseH || PHOTO_H)) add('info', `A4に収めるため${layoutInfo.rowName || '写真の段'}を${layoutInfo.photoH}pxに下げています。`);
   if (!out.some(o => o.lv !== 'info')) add('ok', '必須表示・表現ルールのチェックはすべてOKです。');
   lastChecks = out;
   // chip & tab dots
