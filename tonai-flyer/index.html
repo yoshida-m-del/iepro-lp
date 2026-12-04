@@ -251,7 +251,10 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 
       <!-- ① 図面 -->
       <section class="sec on" id="t1">
-        <h2>販売図面の読み取り</h2>
+        <h2>物件フォルダからまとめて作る</h2>
+        <div class="drop" id="dropFolder" style="border-color:var(--main);background:#EEF4F7"><strong>物件フォルダをドロップ</strong>Googleドライブ(G:)の物件フォルダごと(クリックで選択)<br>販売図面・間取り・写真を自動で振り分けます</div>
+        <input type="file" id="fileFolder" webkitdirectory multiple hidden>
+        <h2 style="margin-top:18px">販売図面だけ読み取る</h2>
         <div class="drop" id="dropZu"><strong>販売図面をドロップ</strong>PDF / JPG / PNG(クリックで選択)</div>
         <input type="file" id="fileZu" accept="application/pdf,image/*" hidden>
         <div class="status" id="zuStatus"></div>
@@ -794,8 +797,9 @@ setupDrop($('#dropPh'), $('#filePh'), async files => { await addPhotos(files); t
 function zuStatus(html, err = false){ const s = $('#zuStatus'); s.className = 'status show' + (err ? ' err' : ''); s.innerHTML = html; }
 setupDrop($('#dropZu'), $('#fileZu'), files => handleZu(files[0]));
 
-async function handleZu(file){
-  if (!file) return;
+// opts.keepFloorplan: 間取り図はすでに設定済み(切り出さない) / opts.quiet: 結果を表示せず文章で返す(フォルダ読み込み用)
+async function handleZu(file, opts = {}){
+  if (!file) return '';
   try {
     zuStatus('<span class="spinner"></span>図面を読み込んでいます…');
     let block;
@@ -810,11 +814,183 @@ async function handleZu(file){
       block = {type:'image', source:{type:'base64', media_type:'image/jpeg', data:url.split(',')[1]}};
     } else throw new Error('PDFまたは画像ファイルを選択してください');
     zuPageIdx = 0; showZuPages();
-    if (!settings.apiKey){ zuStatus('図面を表示しました。AIで読み取るには「会社設定」でAPIキーを登録し、もう一度図面を選んでください。間取り図は下の図面上をドラッグして手動で切り出せます。', true); return; }
-    zuStatus('<span class="spinner"></span>AIが図面を読み取っています(30秒〜1分ほどかかります)…');
+    if (!settings.apiKey){
+      const m = 'APIキーが未登録のため、図面の文字は読み取っていません(「会社設定」で登録すると自動で読み取ります)。物件情報は②物件タブで入力してください。';
+      if (opts.quiet) return m;
+      zuStatus('図面を表示しました。' + m + '間取り図は下の図面上をドラッグして手動で切り出せます。', true); return m;
+    }
+    if (!opts.quiet) zuStatus('<span class="spinner"></span>AIが図面を読み取っています(30秒〜1分ほどかかります)…');
     const r = await callClaude([block, {type:'text', text:EXTRACT_PROMPT}], EXTRACT_SCHEMA, 8000);
-    applyExtraction(r);
-  } catch(err){ console.error(err); zuStatus('読み取りに失敗しました:' + esc(err.message || err), true); }
+    const msg = await applyExtraction(r, opts);
+    if (!opts.quiet) zuStatus(msg);
+    return msg;
+  } catch(err){
+    console.error(err);
+    const m = '図面の読み取りに失敗しました:' + esc(err.message || err);
+    if (opts.quiet) return `<span style="color:#B23A3A">${m}</span>`;
+    zuStatus(m, true); return m;
+  }
+}
+
+/* ================= 物件フォルダの一括読み込み ================= */
+const IMG_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
+const baseName = x => x.path.split('/').pop();
+setupDropFolder();
+function setupDropFolder(){
+  const zone = $('#dropFolder'), input = $('#fileFolder');
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { const list = [...input.files].map(f => ({file:f, path:f.webkitRelativePath || f.name})); input.value = ''; importFolder(list); });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', async e => { e.preventDefault(); zone.classList.remove('over'); importFolder(await filesFromDrop(e.dataTransfer)); });
+}
+async function filesFromDrop(dt){
+  const entries = [...dt.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) return [...dt.files].map(f => ({file:f, path:f.name}));
+  const out = [];
+  const walk = async (entry, dir) => {
+    if (entry.isFile){ const f = await new Promise((res, rej) => entry.file(res, rej)); out.push({file:f, path:dir + f.name}); return; }
+    if (!entry.isDirectory) return;
+    const reader = entry.createReader(); let batch;
+    do { batch = await new Promise((res, rej) => reader.readEntries(res, rej)); for (const e of batch) await walk(e, dir + entry.name + '/'); } while (batch.length);
+  };
+  for (const e of entries) await walk(e, '');
+  return out;
+}
+// 「★ポストライフ(株) 【業物】と:東建島津山南ハイツ 1204号」→ {mansion:'東建島津山南ハイツ', room:'1204'}
+function parseFolderName(name){
+  let s = String(name || '');
+  const ci = Math.max(s.lastIndexOf('：'), s.lastIndexOf(':'));
+  if (ci >= 0) s = s.slice(ci + 1);
+  s = s.replace(/【[^】]*】/g, ' ').replace(/[★☆◎●○◆◇■□※]/g, ' ');
+  const tokens = s.split(/[\s　]+/).filter(t => t && !/\(株\)|（株）|株式会社|有限会社|様\)?$/.test(t));
+  let room = '';
+  const ri = tokens.findIndex(t => /^\d{2,5}号(室)?$/.test(t));
+  if (ri >= 0){ room = tokens[ri].replace(/号室?$/, ''); tokens.splice(ri, 1); }
+  return {mansion: tokens[0] || '', room};
+}
+async function trimWhite(dataURL){
+  const src = await shrinkImage(dataURL, 1600, 'image/jpeg', 0.92);
+  const img = await loadImg(src); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  let l = c.width, t = c.height, r = 0, b = 0;
+  for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2){
+    const i = (yy * c.width + xx) * 4; if (d[i] < 235 || d[i+1] < 235 || d[i+2] < 235){ if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; } }
+  if (r <= l || b <= t) return src;
+  const pad = Math.round(Math.max(c.width, c.height) * 0.02);
+  l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(c.width, r + pad); b = Math.min(c.height, b + pad);
+  const o = document.createElement('canvas'); o.width = r - l; o.height = b - t;
+  const ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL('image/jpeg', 0.92);
+}
+// AIを使わずにファイル名と縦横で写真を配置する
+function autoAssignByName(){
+  const KW = [[/リビング|ＬＤＫ|LDK|居間/i, 'living'], [/キッチン|台所/, 'kitchen'], [/洋室|寝室|和室|居室/, 'room'], [/洗面|浴室|バス|風呂/, 'bath'], [/トイレ/, 'toilet'], [/外観|エントランス|駐車|駐輪|共用|ロビー/, 'common']];
+  const cat = p => (KW.find(k => k[0].test(p.name || '')) || [null, 'unknown'])[1];
+  const land = p => (p.w || 1) >= (p.h || 1);
+  const used = new Set();
+  const pick = (cats, needLand) => { for (const c of cats){ const p = F.photos.find(x => !used.has(x.id) && cat(x) === c && (!needLand || land(x))); if (p){ used.add(p.id); return p.id; } } return null; };
+  const ALL = ['living', 'kitchen', 'room', 'unknown', 'bath', 'toilet', 'common'];
+  F.slots[0] = pick(['living', 'room', 'kitchen', 'unknown'], true) || pick(ALL, false);
+  F.slots[1] = pick(['kitchen', 'room', 'unknown', 'living'], true) || pick(['kitchen', 'room', 'unknown', 'living', 'bath', 'toilet', 'common'], false);
+  F.slots[2] = pick(['bath', 'room', 'kitchen', 'unknown', 'toilet', 'living', 'common'], false);
+  F.slots[3] = pick(['room', 'bath', 'unknown', 'toilet', 'kitchen', 'living', 'common'], false);
+}
+const PICK_SCHEMA = {type:'object', additionalProperties:false,
+  properties:{photos:{type:'array', items:{type:'object', additionalProperties:false, properties:{index:{type:'integer'}, category:{type:'string'}}, required:['index','category']}},
+    main:{type:'integer'}, sub1:{type:'integer'}, sub2:{type:'integer'}, sub3:{type:'integer'}},
+  required:['photos','main','sub1','sub2','sub3']};
+const PICK_PROMPT = `上の画像は、中古マンション1室の物件写真です。同じマンションの住民に配る「棟内チラシ」に載せる写真を4枚選んでください。
+
+写真枠:
+- main:メイン(横長・幅466×高さ280)
+- sub1:サブ1(横長・幅238×高さ135)
+- sub2・sub3:サブ2・サブ3(縦長寄り・幅114×高さ135)
+
+選び方:
+- main はリビング・LDKで、いちばん明るく広く見える写真。必ず「横長」の画像から選ぶ。
+- sub1 も「横長」の画像から、main と別の部屋(キッチンなど)を選ぶ。
+- sub2・sub3 は洗面・浴室などの水まわり、洋室、バルコニーからの眺望など、main・sub1 と違う部屋を選ぶ。縦長でもよい。
+- 外観・エントランス・駐車場などの共用部は、住民が見慣れているので選ばない。
+- 同じ部屋・ほぼ同じ構図の写真を重ねて選ばない。
+- photos には全画像について index(画像の番号)と category(リビング/キッチン/洋室/洗面/浴室/トイレ/玄関・廊下/バルコニー・眺望/外観・共用部/その他 のどれか)を入れる。
+- main・sub1・sub2・sub3 には画像の番号(1から始まる)を入れる。`;
+async function aiPickPhotos(){
+  const content = [];
+  for (let i = 0; i < F.photos.length; i++){
+    const p = F.photos[i]; const t = await shrinkImage(p.data, 400, 'image/jpeg', 0.7);
+    content.push({type:'text', text:`画像${i + 1}(${(p.w || 1) >= (p.h || 1) ? '横長' : '縦長'}・ファイル名:${p.name || ''})`});
+    content.push({type:'image', source:{type:'base64', media_type:'image/jpeg', data:t.split(',')[1]}});
+  }
+  content.push({type:'text', text:PICK_PROMPT});
+  const r = await callClaude(content, PICK_SCHEMA, 4000);
+  (r.photos || []).forEach(x => { const p = F.photos[x.index - 1]; if (p) p.cat = x.category; });
+  const ids = [r.main, r.sub1, r.sub2, r.sub3].map(n => F.photos[n - 1] ? F.photos[n - 1].id : null);
+  if (!ids[0]) return false;
+  // 同じ写真の重複や番号の誤りで空いた枠は、まだ使っていない写真で埋める
+  const slots = [];
+  ids.forEach(id => slots.push(id && !slots.includes(id) ? id : null));
+  const used = new Set(slots.filter(Boolean));
+  F.slots = slots.map(id => {
+    if (id) return id;
+    const p = F.photos.find(x => !used.has(x.id)); if (!p) return null;
+    used.add(p.id); return p.id;
+  });
+  return true;
+}
+async function importFolder(list){
+  list = (list || []).filter(x => !/(^|\/)\./.test(x.path) && !/desktop\.ini$/i.test(x.path));
+  if (!list.length) return;
+  const pdfs = list.filter(x => /\.pdf$/i.test(x.path));
+  const imgs = list.filter(x => IMG_RE.test(x.path));
+  const isZu = x => /販売図面|図面|マイソク|物件概要|概要書/.test(baseName(x)) && !/間取/.test(baseName(x));
+  const drawing = pdfs.find(isZu) || imgs.find(isZu) || pdfs[0] || null;
+  const fpFile = imgs.find(x => x !== drawing && /間取/.test(baseName(x)));
+  let photos = imgs.filter(x => x !== drawing && x !== fpFile);
+  const inPhotoDir = photos.filter(x => /写真|photo/i.test(x.path.split('/').slice(0, -1).join('/')));
+  if (inPhotoDir.length) photos = inPhotoDir;
+  const skipped = Math.max(0, photos.length - 40); photos = photos.slice(0, 40);
+  if (!drawing && !fpFile && !photos.length){ zuStatus('このフォルダには、販売図面(PDF)・間取り図・写真が見つかりませんでした。物件フォルダを選んでいるか確認してください。', true); return; }
+  if ((F.photos.length || F.prop.mansion) && !confirm('いま開いているチラシの写真・物件情報を、このフォルダの内容で置き換えます。よろしいですか?\n\n今のチラシを残したい場合は「キャンセル」を押し、上の「新規」を押してから読み込んでください。')) return;
+
+  // 前の物件の情報を残さないよう、部屋ごとの項目を空にする(会社設定・成約事例・取引条件は残す)
+  F.prop = newFlyer().prop; F.reno = []; F.floorplan = ''; showFpPrev();
+  const lines = [];
+  const top = list[0].path.includes('/') ? list[0].path.split('/')[0] : '';
+  const hint = parseFolderName(top);
+  if (hint.mansion){ F.prop.mansion = hint.mansion; if (hint.room) F.prop.room = hint.room; lines.push(`フォルダ名から:${esc(hint.mansion)}${hint.room ? ' ' + esc(hint.room) + '号室' : ''}`); }
+
+  // 写真
+  F.photos = []; F.slots = [null, null, null, null];
+  for (let i = 0; i < photos.length; i++){
+    zuStatus(`<span class="spinner"></span>写真を読み込んでいます(${i + 1}/${photos.length})…`);
+    try {
+      const data = await shrinkImage(await readFile(photos[i].file), 1600);
+      const im = await loadImg(data);
+      F.photos.push({id:uid(), data, name:baseName(photos[i]), w:im.width, h:im.height});
+    } catch(e){ console.warn('skip', photos[i].path, e); }
+  }
+  autoAssignByName();
+  if (photos.length) lines.push(`写真:${F.photos.length}枚を読み込みました${skipped ? `(多すぎるため${skipped}枚は省略)` : ''}`);
+
+  // 間取り図
+  if (fpFile){ F.floorplan = await trimWhite(await readFile(fpFile.file)); showFpPrev(); lines.push(`間取り図:「${esc(baseName(fpFile))}」を使いました`); }
+  touch(); syncInputs(); renderPhotoPanel(); render();
+
+  // AI(図面の読み取り・写真選び)は同時に進める
+  zuStatus(`<span class="spinner"></span>${settings.apiKey ? 'AIが販売図面を読み取り、チラシに載せる写真を選んでいます(1分ほどかかります)…' : '販売図面を表示しています…'}`);
+  const tasks = [];
+  if (drawing) tasks.push(handleZu(drawing.file, {keepFloorplan: !!fpFile, quiet: true}).then(m => lines.push(`販売図面「${esc(baseName(drawing))}」:<br>${m}`)));
+  else lines.push('<span style="color:#7A5B00">販売図面(PDF)が見つからなかったため、物件情報は②物件タブで入力してください。</span>');
+  if (F.photos.length > 4 && settings.apiKey){
+    tasks.push(aiPickPhotos()
+      .then(ok => lines.push(ok ? '写真の配置:AIがリビングなどを選んで配置しました' : '写真の配置:ファイル名をもとに配置しました'))
+      .catch(e => lines.push(`写真の配置:AIで選べなかったため、ファイル名をもとに配置しました(${esc(e.message)})`)));
+  } else if (F.photos.length) lines.push('写真の配置:ファイル名(リビング・キッチンなど)をもとに配置しました');
+  await Promise.all(tasks);
+  touch(); syncInputs(); renderPhotoPanel(); render();
+  zuStatus(`<b>フォルダの読み込みが完了しました</b><br>${lines.join('<br>')}<br>写真の入れ替えは③写真タブ、またはプレビュー上のドラッグでできます。`);
 }
 function bufToB64(buf){ return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(new Blob([buf])); }); }
 async function renderPdfPages(buf){
@@ -897,7 +1073,7 @@ function friendlyError(e){
   return new Error((e && e.message) || 'ネットワークエラー(インターネット接続を確認してください)');
 }
 
-async function applyExtraction(r){
+async function applyExtraction(r, opts = {}){
   const p = F.prop; const got = [], miss = [];
   const set = (k, val, label) => { if (isBlank(val) || val === '') { p[k] = isBlank(p[k]) ? (FIELDS.find(f => f[0] === k)[2] === 'num' ? null : '') : p[k]; miss.push(label); } else { p[k] = val; got.push(label); } };
   set('mansion', r.mansion_name, 'マンション名'); set('room', r.room_number && String(r.room_number).replace(/号室$/, ''), '部屋番号');
@@ -908,7 +1084,8 @@ async function applyExtraction(r){
   if (r.renovation_items && r.renovation_items.length){ F.reno = r.renovation_items.slice(0, 8); got.push('リノベーション内容'); } else miss.push('リノベーション内容');
   let fpMsg = '';
   const fp = r.floorplan;
-  if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
+  if (opts.keepFloorplan) fpMsg = '間取り図はフォルダ内の間取り画像を使っています。';
+  else if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
     const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
     zuPageIdx = pi; showZuPages();
     const pad = 0.012;
@@ -918,7 +1095,7 @@ async function applyExtraction(r){
   } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
   if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
   touch(); syncInputs(); render();
-  zuStatus(`<b>読み取り完了</b><br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`);
+  return `<b>読み取り完了</b><br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`;
 }
 
 /* manual crop on drawing */
