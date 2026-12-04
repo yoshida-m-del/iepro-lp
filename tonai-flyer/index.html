@@ -242,6 +242,37 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .ft-logo .nm{color:#fff}
 .qr{border-radius:6px}
 .pill{background:color-mix(in srgb, var(--main) 16%, #fff);color:color-mix(in srgb, var(--main) 70%, #000)}
+/* インパクト強化:見出し・価格・写真を大きく、細かい注記は小さくまとめる */
+.inner{gap:12px;bottom:166px}
+.hd{height:150px}
+.ribbon{width:330px;height:80px}
+.ribbon span{font-size:29px}
+.ttl{left:256px;top:22px}
+.ttl .t1 .g{letter-spacing:.02em}
+.ttl .t2{letter-spacing:.03em}
+.ttl .t1{height:76px;line-height:76px}
+.ttl .t1 .g{font-size:64px}
+.ttl .t1 .tail{font-size:44px}
+.ttl .t2{height:56px;line-height:56px;font-size:46px}
+.pr{height:160px;gap:16px}
+.pl{width:362px}
+.price{font-size:96px;height:98px;letter-spacing:-.03em}
+.price .unit{font-size:.62em;margin-left:2px}
+.pl2{margin-top:6px}
+.pill{font-size:17px;height:32px;line-height:32px;border-radius:16px}
+.spc{font-size:19px}
+.pay{font-size:22px;margin-top:2px}
+.reno-h{font-size:19px}
+.renobox{padding:24px 14px 10px 16px}
+.renobox li{font-size:17px;line-height:26px;height:26px}
+.sy{height:106px}
+.sy-h{font-size:28px;line-height:36px}
+.sy-l .sp{font-size:26px}
+.sy-l .p{font-size:44px;color:var(--main)}
+.sy-l .p small{font-size:30px}
+.notes{font-size:9.5px;line-height:13px;color:#666}
+.ft{height:150px;padding-top:28px}
+.ft-deco{height:162px}
 .qr .empty{width:86px;height:86px;border:1px dashed var(--sub);color:var(--sub);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
 
 @media print{
@@ -582,7 +613,9 @@ function flyerHTML(){
   const slot = i => `<div class="slot" data-slot="${i}" draggable="true">${slotImg(i)}</div>`;
   const roomTxt = isBlank(p.room) ? '' : (/号室$/.test(p.room) ? p.room : p.room + '号室');
   const dir = isBlank(p.direction) ? '' : (/向き$/.test(p.direction) ? p.direction : p.direction + '向き');
-  const shown = F.reno.filter(x => x.trim()).slice(0, 8);
+  // リフォーム内容は枠に大きな文字で入るよう、意味の変わらない言葉(新規・全面・一式・工事など)を省いて短く表示する
+  const shortReno = r => r.replace(/[((][^))]*[))]/g, '').replace(/新規|全面|一式|工事|の(?=交換|新設|張替)/g, '').replace(/張り替え|張替え/g, '張替').replace(/\s+/g, ' ').trim() || r;
+  const shown = F.reno.filter(x => x.trim()).slice(0, 6).map(shortReno);
   const ph = t => esc(t).replace(/\[[^\]]*\]/g, m => `<span class="ph">${m}</span>`);
 
   // 広告に必要な表示事項(小さな文字でまとめて載せる)
@@ -691,16 +724,16 @@ const PHOTO_H = 440;
 function layoutPass(){
   const host = $('#pageHost');
   const info = {renoShown:0, renoTotal:F.reno.filter(x => x.trim()).length, photoH:PHOTO_H, infoOverflow:false, pageOverflow:false, fitFail:[]};
-  if (!fitText(host.querySelector('#fitLabel'), 27, 16)) info.fitFail.push('リボンの文字');
+  if (!fitText(host.querySelector('#fitLabel'), 29, 16)) info.fitFail.push('リボンの文字');
   // 見出し1行目は緑の大きな文字と後ろの「の」をまとめて縮める
   const t1 = host.querySelector('#fitSub'), g = t1.querySelector('.g'), tail = t1.querySelector('.tail');
-  let gs = 58; const setT1 = () => { g.style.fontSize = gs + 'px'; if (tail) tail.style.fontSize = Math.round(gs * 0.69) + 'px'; };
+  let gs = 64; const setT1 = () => { g.style.fontSize = gs + 'px'; if (tail) tail.style.fontSize = Math.round(gs * 0.69) + 'px'; };
   setT1(); while (t1.scrollWidth > t1.clientWidth + 0.5 && gs > 26){ gs -= 1; setT1(); }
   if (t1.scrollWidth > t1.clientWidth + 0.5) info.fitFail.push('見出し1行目');
-  if (!fitText(host.querySelector('#fitMain'), 42, 22)) info.fitFail.push('見出し2行目');
-  if (!fitText(host.querySelector('#fitPrice'), 78, 40)) info.fitFail.push('価格');
-  fitText(host.querySelector('#fitSpc'), 17, 12);
-  fitText(host.querySelector('#fitSy'), 25, 14);
+  if (!fitText(host.querySelector('#fitMain'), 46, 22)) info.fitFail.push('見出し2行目');
+  if (!fitText(host.querySelector('#fitPrice'), 96, 48)) info.fitFail.push('価格');
+  fitText(host.querySelector('#fitSpc'), 19, 12);
+  fitText(host.querySelector('#fitSy'), 26, 14);
   ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
   // リフォーム内容は全部の項目を同じ文字の大きさにそろえる(いちばん長い項目に合わせる)
   const txs = [...host.querySelectorAll('.renobox li .tx')];
@@ -722,8 +755,8 @@ function layoutPass(){
   info.photoH = h; info.pageOverflow = pageOver();
   layoutInfo = info;
   const n = $('#layoutNotice'); const msgs = [];
-  if (info.renoTotal > 8) msgs.push(`リフォーム内容は${info.renoTotal}件中8件まで表示しています`);
-  if (shown < Math.min(8, info.renoTotal)) msgs.push(`緑の枠に収めるため、リフォーム内容を${shown}件に減らしました`);
+  if (info.renoTotal > 6) msgs.push(`リフォーム内容は${info.renoTotal}件中6件まで表示しています`);
+  if (shown < Math.min(6, info.renoTotal)) msgs.push(`緑の枠に収めるため、リフォーム内容を${shown}件に減らしました`);
   if (h < PHOTO_H) msgs.push(`A4に収めるため、写真の段を${h}pxに下げました`);
   const errs = [];
   if (info.infoOverflow) errs.push('リフォーム内容が緑の枠に収まりません。項目を短くしてください');
@@ -1461,16 +1494,19 @@ function genCopyLocal(){
   const p = F.prop; const reno = F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join(''));
   const lay = p.layout || '', fl = isBlank(p.floor) ? '' : p.floor + '階', dir = p.direction ? (p.direction.replace(/向き$/, '') + '向き') : '';
   const area = isBlank(p.area) ? '' : fmt(p.area, 2) + '㎡';
+  // 見出しの枠に大きな文字のまま収まる長さ:1行目(緑)7文字+小さな文字3文字まで、2行目12文字まで
   const opts = [];
-  opts.push({angle:'同じマンション内での住み替え', sub: reno ? 'フルリノベーション済みのお部屋が出ました' : `${[fl, lay].filter(Boolean).join('・') || 'このマンション'}のお部屋が売りに出ました`, main:'同じマンションで、住み替えませんか。'});
-  opts.push({angle:'ご親族の近居', sub: `${[lay, area].filter(Boolean).join('・') || 'もうひと部屋'}、同じマンション内でご紹介`, main:'ご家族の近くに、もうひと部屋。'});
-  opts.push({angle: reno ? 'リノベーション済みの安心感' : '住み慣れた環境', sub: reno ? '内装を一新。手を入れずにすぐ暮らせます' : `${[dir, fl].filter(Boolean).join('・') || '住み慣れた環境'}のお部屋が出ました`, main: reno ? '見慣れた景色のまま、新しい住まいへ。' : '住み慣れたこの場所で、新しい暮らしを。'});
+  opts.push(reno ? {angle:'リフォーム済みの安心感', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'}
+                 : {angle:'同じマンション内での住み替え', sub:'同じマンション', subTail:'で', main:'住み替えませんか？'});
+  opts.push({angle:'ご親族の近居', sub:'ご家族の近く', subTail:'に', main:'もうひと部屋いかがですか？'});
+  opts.push(lay && fl ? {angle:'お部屋の特徴', sub:`${fl}・${lay}`.slice(0, 9), subTail:'が', main:'売りに出ました'}
+                      : {angle:'住み慣れた環境', sub:'住み慣れた', subTail:'この場所で', main:'新しい暮らしを始めませんか'});
   return opts;
 }
 function renderCopyOpts(){
-  $('#copyOpts').innerHTML = (F.copyOptions || []).map((o, i) => `<div class="opt" data-i="${i}"><div class="s">${esc(o.sub)}</div><div class="m">${esc(o.main)}</div><div class="k">切り口:${esc(o.angle || '')}</div></div>`).join('');
+  $('#copyOpts').innerHTML = (F.copyOptions || []).map((o, i) => `<div class="opt" data-i="${i}"><div class="s">${esc(o.sub)}<small>${esc(o.subTail || '')}</small></div><div class="m">${esc(o.main)}</div><div class="k">切り口:${esc(o.angle || '')}</div></div>`).join('');
 }
-$('#copyOpts').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; const c = F.copyOptions[+o.dataset.i]; F.copy.sub = c.sub; F.copy.subTail = ''; F.copy.main = c.main; touch(); syncInputs(); render(); toast('コピーを反映しました'); });
+$('#copyOpts').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; const c = F.copyOptions[+o.dataset.i]; F.copy.sub = c.sub; F.copy.subTail = c.subTail || ''; F.copy.main = c.main; touch(); syncInputs(); render(); toast('コピーを反映しました'); });
 $('#btnGenCopy').addEventListener('click', () => { F.copyOptions = genCopyLocal(); renderCopyOpts(); touch(); });
 $('#btnGenCopyAI').addEventListener('click', async () => {
   const btn = $('#btnGenCopyAI'); btn.disabled = true; btn.textContent = '生成中…';
@@ -1481,11 +1517,11 @@ $('#btnGenCopyAI').addEventListener('click', async () => {
 物件情報:${JSON.stringify(facts)}
 条件:
 - 3案はそれぞれ別の切り口にする。切り口の候補:「同じマンション内での住み替え」「ご親族の近居」「リノベーション済みの安心感」(リノベ内容が空なら別の切り口に)。
-- sub(サブコピー)は全角24文字以内、main(メインコピー)は全角18文字以内。句読点込み。
+- チラシ上部の大きな2行の見出しにする。sub(1行目・緑の大きな文字)は全角7文字以内、subTail(1行目の後ろに小さく付く助詞など)は全角3文字以内(不要なら空)、main(2行目)は全角12文字以内。句読点込み。例:sub「リフォーム済み」subTail「の」main「物件に住み替えませんか？」
 - 「最高」「格安」「日本一」「完璧」「絶対」「抜群」「完全」「万全」「厳選」など、不動産の表示に関する公正競争規約で使用が制限される言葉や、根拠のない最上級表現は使わない。
 - 物件情報にない事実(眺望、日当たり、駅距離など)は書かない。
 - angle には切り口を短く書く。`;
-    const schema = {type:'object', additionalProperties:false, properties:{options:{type:'array', items:{type:'object', additionalProperties:false, properties:{angle:{type:'string'}, sub:{type:'string'}, main:{type:'string'}}, required:['angle','sub','main']}}}, required:['options']};
+    const schema = {type:'object', additionalProperties:false, properties:{options:{type:'array', items:{type:'object', additionalProperties:false, properties:{angle:{type:'string'}, sub:{type:'string'}, subTail:{type:'string'}, main:{type:'string'}}, required:['angle','sub','subTail','main']}}}, required:['options']};
     const r = await callClaude([{type:'text', text:prompt}], schema, 4000);
     F.copyOptions = (r.options || []).slice(0, 3); renderCopyOpts(); touch();
   } catch(err){ toast('コピー生成に失敗:' + err.message, 4500); }
@@ -1551,6 +1587,8 @@ function runChecks(){
   // レイアウト
   if (layoutInfo.infoOverflow || layoutInfo.pageOverflow || layoutInfo.fitFail.length) add('err', 'レイアウトがA4に収まっていません。プレビュー上部の警告を確認してください。');
   if (layoutInfo.renoTotal > layoutInfo.renoShown) add('info', `リノベーション項目は${layoutInfo.renoTotal}件中${layoutInfo.renoShown}件を表示しています。`, null, 't2');
+  { const c = F.copy, n1 = (c.sub || '').length + (c.subTail || '').length * 0.7, n2 = (c.main || '').length;
+    if (n1 > 10.5 || n2 > 13) add('warn', `見出しが長いため文字が小さくなり、目立ちにくくなっています。1行目は7〜9文字、2行目は12文字くらいまでがおすすめです(今:1行目${(c.sub || '').length + (c.subTail || '').length}文字・2行目${n2}文字)。`, null, 't5'); }
   if (layoutInfo.photoH < PHOTO_H) add('info', `A4に収めるため写真の段を${layoutInfo.photoH}pxに下げています。`);
   if (!out.some(o => o.lv !== 'info')) add('ok', '必須表示・表現ルールのチェックはすべてOKです。');
   lastChecks = out;
