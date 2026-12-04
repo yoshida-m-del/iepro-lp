@@ -1041,14 +1041,21 @@ function parseFolderName(name){
   if (ri >= 0){ room = tokens[ri].replace(/号室?$/, ''); tokens.splice(ri, 1); }
   return {mansion: tokens[0] || '', room};
 }
-async function trimWhite(dataURL){
+async function trimWhite(dataURL, skipLines = false){   // skipLines:端にある枠線(横や縦に長く続く線)は中身とみなさない
   const src = await shrinkImage(dataURL, 1600, 'image/jpeg', 0.92);
   const img = await loadImg(src); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data;
+  const dark = (xx, yy) => { const i = (yy * c.width + xx) * 4; return d[i] < 235 || d[i+1] < 235 || d[i+2] < 235; };
+  const lineRow = new Set(), lineCol = new Set();
+  if (skipLines){
+    for (let yy = 0; yy < c.height; yy++){ let n = 0; for (let xx = 0; xx < c.width; xx += 2) n += dark(xx, yy); if (n > c.width / 2 * 0.5) lineRow.add(yy); }
+    for (let xx = 0; xx < c.width; xx++){ let n = 0; for (let yy = 0; yy < c.height; yy += 2) n += dark(xx, yy); if (n > c.height / 2 * 0.5) lineCol.add(xx); }
+  }
   let l = c.width, t = c.height, r = 0, b = 0;
   for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2){
-    const i = (yy * c.width + xx) * 4; if (d[i] < 235 || d[i+1] < 235 || d[i+2] < 235){ if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; } }
+    if (lineRow.has(yy) || lineRow.has(yy - 1) || lineRow.has(yy + 1) || lineCol.has(xx) || lineCol.has(xx - 1) || lineCol.has(xx + 1)) continue;
+    if (dark(xx, yy)){ if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; } }
   if (r <= l || b <= t) return src;
   const pad = Math.round(Math.max(c.width, c.height) * 0.02);
   l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(c.width, r + pad); b = Math.min(c.height, b + pad);
@@ -1356,7 +1363,7 @@ function parseItems(items){
     price_man_yen:null, management_fee_yen:null, repair_reserve_yen:null, built:null, total_units:null, status:null, delivery:null,
     renovation_items:[], floorplan:{found:false, page:1, x:0, y:0, w:0, h:0}};
   // マンション名・部屋番号(一番大きい文字の「○○1204号室」)
-  const mr = items.map(i => ({i, m:i.s.match(/^(.{2,40}?)\s*(\d{2,4})\s*号(?:室)?$/)})).filter(o => o.m).sort((a, b) => b.i.h - a.i.h)[0];
+  const mr = items.map(i => ({i, m:i.s.match(/^(.{2,40}?)\s*(\d{2,4})\s*号(?:室)?$/)})).filter(o => o.m && !/知事|大臣|免許|登録|第\s*\d*$/.test(o.m[1])).sort((a, b) => b.i.h - a.i.h)[0];
   if (mr){ r.mansion_name = mr.m[1].replace(/^[^\p{L}\p{N}]+/u, '').trim(); r.room_number = mr.m[2]; }
   let m;
   if ((m = find(/販売価格|価格/, /(?:(\d+)\s*億)?\s*([\d,]+)\s*万/)) ) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
@@ -1411,7 +1418,46 @@ function parseItems(items){
       r.floorplan = {found:true, page:pg, x:x0 / W, y:(H - y1) / H, w:(x1 - x0) / W, h:(y1 - y0) / H};
     }
   }
+  parseGaiyo(items, r);
   return r;
+}
+/* レインズの物件概要書(「建物名称」「価 格」など、文字の間に空白がある表)を、表の1行ずつ読む */
+function parseGaiyo(items, r){
+  const lines = itemsToLines(items).map(l => l.replace(/\s+/g, ''));
+  if (!lines.some(l => /^建物名称/.test(l)) || !lines.some(l => /^(物件種目|専有面積|価格)/.test(l))) return;
+  const get = re => { for (const l of lines){ const m = l.match(re); if (m) return m; } return null; };
+  const M2 = '(?:m2|㎡|m²)';
+  let m;
+  if ((m = get(/^建物名称(.+)$/))) r.mansion_name = m[1];
+  if ((m = get(/^価格(?:総額)?(?:(\d+)億)?([\d,]+)万円/))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+  if ((m = get(/管理費([\d,]+)円/))) r.management_fee_yen = toNum(m[1]);
+  if ((m = get(/修繕積立金([\d,]+)円/))) r.repair_reserve_yen = toNum(m[1]);
+  if ((m = get(new RegExp(`^専有面積(?:壁芯|登記|内法)?(\\d+(?:\\.\\d+)?)${M2}`)))) r.area_sqm = +m[1];
+  if ((m = get(new RegExp(`バルコニー(?:(北東|北西|南東|南西|東|西|南|北)向き)?(\\d+(?:\\.\\d+)?)${M2}`)))){ if (m[1]) r.direction = m[1]; r.balcony_sqm = +m[2]; }
+  if ((m = get(/^間取り?(\d[SLDKR]+|ワンルーム)/))) r.layout = m[1] === 'ワンルーム' ? '1R' : m[1];
+  if ((m = get(/^所在階(\d+)階/))) r.floor = +m[1];
+  if ((m = get(/^築年月(\d{4})[\/.年](\d{1,2})/))) r.built = `${m[1]}年${+m[2]}月`;
+  else if ((m = get(/^築年月((?:昭和|平成|令和)(?:\d+|元))年(\d{1,2})月/))) r.built = wareki(m[1] + '年') + m[2] + '月';
+  if ((m = get(/総戸数(\d+)戸/))) r.total_units = +m[1];
+  if ((m = get(/^現況(空室|空家|空き家|居住中|賃貸中|使用中|未入居)/))) r.status = m[1];
+  if ((m = get(/引渡時期(.+)$/))){ const d = m[1].replace(/[()（）]/g, ''); if (d) r.delivery = wareki(d); }
+  // 部屋番号は概要書にないことが多い。間違った番号(免許番号など)を使わない
+  if (r.room_number && !get(new RegExp(`${r.room_number}号室`))) r.room_number = null;
+  // 備考に書かれたリフォーム内容(「和室は洋室に変更済み。」など)
+  const i0 = lines.findIndex(l => /^現況/.test(l)), i1 = lines.findIndex((l, i) => i > i0 && /^(担当者|TEL|取引態様)/.test(l));
+  if (i0 >= 0 && !(r.renovation_items || []).length){
+    const memo = lines.slice(i0 + 1, i1 < 0 ? i0 + 6 : i1).filter(l => l !== '備考').join('').replace(/^備考/, '');
+    r.renovation_items = memo.split(/[。、,\n]/).map(s => s.trim()).filter(s => s && s.length <= 24 && /済|交換|新規|新設|張替|張り替|リフォーム|リノベ|変更|設置|補修|塗装|クリーニング/.test(s)).slice(0, 8);
+  }
+  // 間取り図:左側の大きな枠(表の左、タイトルの下〜会社欄の上)。枠線を入れないよう少し内側を切り出し、白い余白を詰める
+  if (!r.floorplan || !r.floorplan.found){
+    const lab = items.find(i => /^物\s*件\s*種\s*目$/.test(i.s.replace(/\s+/g, ' ').trim()) || /^物件種目/.test(i.s.replace(/\s/g, '')));
+    const bot = items.find(i => /^取\s*引\s*態\s*様/.test(i.s.trim()));
+    if (lab && bot){
+      const W = lab.W, H = lab.H, x0 = W * 0.03, x1 = lab.x - W * 0.02, top = lab.y + lab.h - 4, bottom = bot.y + bot.h + 26;
+      if (x1 - x0 > W * 0.2 && top - bottom > H * 0.2) r.floorplan = {found:true, page:lab.page, x:x0 / W, y:(H - top) / H, w:(x1 - x0) / W, h:(top - bottom) / H, exact:true};
+    }
+  }
 }
 function showZuPages(){
   $('#zuPages').innerHTML = zuPages.length > 1 ? zuPages.map((u, i) => `<img src="${u}" data-i="${i}" class="${i === zuPageIdx ? 'on' : ''}">`).join('') : '';
@@ -1495,8 +1541,9 @@ async function applyExtraction(r, opts = {}){
   else if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
     const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
     zuPageIdx = pi; showZuPages();
-    const pad = 0.012;
+    const pad = fp.exact ? 0 : 0.012;
     await cropFloorplan(pi, Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
+    if (fp.exact) F.floorplan = await trimWhite(F.floorplan, true);
     drawRectNorm(Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
     fpMsg = '間取り図を切り出しました(範囲がずれていれば図面上をドラッグして選び直してください)。';
   } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
