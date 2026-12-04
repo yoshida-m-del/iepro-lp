@@ -627,6 +627,7 @@ function newFlyer(){
 }
 let F = newFlyer();
 let zuPages = [];      // rendered page images (data URLs) of the uploaded drawing (not persisted)
+let zuPdfBuf = null;   // 図面がPDFのときの元データ。間取り図をここから高画質で切り出す
 let zuPageIdx = 0;
 let activeSlot = 0;
 let layoutInfo = {renoShown:0, renoTotal:0, photoH:280, infoOverflow:false, pageOverflow:false, fitFail:[]};
@@ -1001,10 +1002,10 @@ async function handleZu(file, opts = {}){
       buf = await readFile(file, 'buffer');
       const b64 = await bufToB64(buf);
       block = {type:'document', source:{type:'base64', media_type:'application/pdf', data:b64}};
-      zuPages = await renderPdfPages(buf);
+      zuPages = await renderPdfPages(buf); zuPdfBuf = buf;
     } else if (file.type.startsWith('image/')){
       const url = await shrinkImage(await readFile(file), 2400, 'image/jpeg', 0.9);
-      zuPages = [url];
+      zuPages = [url]; zuPdfBuf = null;
       block = {type:'image', source:{type:'base64', media_type:'image/jpeg', data:url.split(',')[1]}};
     } else throw new Error('PDFまたは画像ファイルを選択してください');
     zuPageIdx = 0; showZuPages();
@@ -1079,7 +1080,7 @@ function parseFolderName(name){
   return {mansion: tokens[0] || '', room};
 }
 async function trimWhite(dataURL, skipLines = false){   // skipLines:端にある枠線(横や縦に長く続く線)は中身とみなさない
-  const src = await shrinkImage(dataURL, 1600, 'image/jpeg', 0.92);
+  const src = await shrinkImage(dataURL, 2400, 'image/png');   // 間取り図の線や文字がぼやけないよう、PNG(劣化なし)で大きめに扱う
   const img = await loadImg(src); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data;
@@ -1098,7 +1099,7 @@ async function trimWhite(dataURL, skipLines = false){   // skipLines:端にあ�
   l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(c.width, r + pad); b = Math.min(c.height, b + pad);
   const o = document.createElement('canvas'); o.width = r - l; o.height = b - t;
   const ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
-  return o.toDataURL('image/jpeg', 0.92);
+  return o.toDataURL('image/png');
 }
 // AIを使わずにファイル名と縦横で写真を配置する
 function autoAssignByName(){
@@ -1599,10 +1600,52 @@ window.addEventListener('mousemove', e => { if (!cropDrag) return; const b = $('
   drawRectNorm(Math.min(cropDrag.x, x2), Math.min(cropDrag.y, y2), Math.abs(x2 - cropDrag.x), Math.abs(y2 - cropDrag.y)); });
 window.addEventListener('mouseup', () => { cropDrag = null; });
 $('#btnCropApply').addEventListener('click', async () => { if (!cropSel || cropSel.w < 0.02 || cropSel.h < 0.02) return toast('範囲が小さすぎます'); await cropFloorplan(zuPageIdx, cropSel.x, cropSel.y, cropSel.w, cropSel.h); touch(); render(); toast('間取り図を更新しました'); });
+// 切り出す範囲に、出力サイズより粗い画像(元の画素数が少ない画像)が大きく入っているか
+async function lowResImageIn(pg, x, y, w, h, c){
+  try {
+    const ops = await pg.getOperatorList(); const vp0 = pg.getViewport({scale:1});
+    for (let i = 0; i < ops.fnArray.length; i++){
+      if (ops.fnArray[i] !== pdfjsLib.OPS.paintImageXObject) continue;
+      const o = await new Promise(r => { try { pg.objs.get(ops.argsArray[i][0], r); } catch(e){ r(null); } });
+      if (o && o.width && Math.max(o.width, o.height) < Math.max(c.width, c.height) * 0.6) return true;
+    }
+  } catch(e){ console.error(e); }
+  return false;
+}
+// アンシャープマスク:ぼかした画像との差を足して輪郭を立たせ、うすい地色は白にそろえる
+function sharpenCanvas(c, radius){
+  const ctx = c.getContext('2d'), W = c.width, H = c.height;
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const bx = b.getContext('2d'); bx.filter = `blur(${radius}px)`; bx.drawImage(c, 0, 0);
+  const src = ctx.getImageData(0, 0, W, H), bl = bx.getImageData(0, 0, W, H).data, d = src.data, amt = 1.1;
+  for (let i = 0; i < d.length; i += 4){
+    for (let k = 0; k < 3; k++){
+      let v = d[i + k] + amt * (d[i + k] - bl[i + k]);
+      v = (v - 12) * 1.08;   // 少しだけコントラストを上げる
+      d[i + k] = v > 243 ? 255 : v < 0 ? 0 : v;
+    }
+  }
+  ctx.putImageData(src, 0, 0);
+}
 async function cropFloorplan(pi, x, y, w, h){
+  // PDFなら、選んだ範囲だけを高い解像度で描き直す(ページ全体の画像から切り抜くより、線や文字がくっきりする)
+  if (zuPdfBuf){
+    try {
+      const pdf = await pdfjsLib.getDocument({data: new Uint8Array(zuPdfBuf.slice(0))}).promise;
+      const pg = await pdf.getPage(pi + 1); const vp0 = pg.getViewport({scale:1});
+      const scale = Math.min(12, 2400 / Math.max(w * vp0.width, h * vp0.height));   // 切り出す範囲の長い辺が約2400pxになる倍率
+      const vp = pg.getViewport({scale});
+      const c = document.createElement('canvas'); c.width = Math.round(w * vp.width); c.height = Math.round(h * vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, -x * vp.width, -y * vp.height]}).promise;
+      // 図面に貼られた間取り画像そのものが小さい(粗い)ときは、拡大でぼやけた線と文字をくっきりさせる
+      if (await lowResImageIn(pg, x, y, w, h, c)) sharpenCanvas(c, Math.max(1.5, Math.min(4, c.width / 600)));
+      F.floorplan = c.toDataURL('image/png'); showFpPrev(); return;
+    } catch(e){ console.error(e); }
+  }
   const img = await loadImg(zuPages[pi]);
   const sx = x*img.width, sy = y*img.height, sw = w*img.width, sh = h*img.height;
-  const s = Math.min(1, 1400 / Math.max(sw, sh));
+  const s = Math.min(1, 2400 / Math.max(sw, sh));
   const c = document.createElement('canvas'); c.width = Math.round(sw*s); c.height = Math.round(sh*s);
   c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   F.floorplan = c.toDataURL('image/png'); showFpPrev();
