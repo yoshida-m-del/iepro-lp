@@ -284,6 +284,17 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .sy-l .p{color:var(--accent)}
 .ft-deco{background:var(--accent)}
 .ft-tel .no .tl{background:var(--accent);color:#fff}
+/* 見出しを主役に:リボンを左上に小さく、見出しは横幅いっぱい・価格より大きな文字 */
+.hd{height:212px}
+.ribbon{width:290px;height:60px;top:8px;left:-28px;padding:0 40px 0 46px;transform:rotate(-5deg)}
+.ribbon span{font-size:24px}
+.ttl{left:0;right:0;top:60px}
+.hd{height:216px}
+.ttl .t1{height:88px;line-height:88px}
+.ttl .t1 .g{font-size:82px;letter-spacing:0}
+.ttl .t2{height:70px;line-height:70px;font-size:64px;letter-spacing:0}
+.pr{height:142px}
+.price{font-size:72px;height:76px}
 .qr .empty{width:86px;height:86px;border:1px dashed var(--sub);color:var(--sub);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
 
 @media print{
@@ -578,7 +589,7 @@ function newFlyer(){
     seiyaku: {layout:'', area:null, floor:null, price:null, note:''},
     band: {r1:'ご売却をお考えの方へ', r2:'無料査定を承ります'},
     pay: {show:false, loan:null, down:null, rate:null, rateType:'変動金利', years:null, monthly:null},
-    copy: {label:'', aside:'', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'},
+    copy: {label:'', aside:'', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'},
     copyOptions: [],
     zu: null
   };
@@ -736,14 +747,14 @@ const PHOTO_H = 440;
 function layoutPass(){
   const host = $('#pageHost');
   const info = {renoShown:0, renoTotal:F.reno.filter(x => x.trim()).length, photoH:PHOTO_H, infoOverflow:false, pageOverflow:false, fitFail:[]};
-  if (!fitText(host.querySelector('#fitLabel'), 29, 16)) info.fitFail.push('リボンの文字');
+  if (!fitText(host.querySelector('#fitLabel'), 24, 14)) info.fitFail.push('リボンの文字');
   // 見出し1行目は緑の大きな文字と後ろの「の」をまとめて縮める
   const t1 = host.querySelector('#fitSub'), g = t1.querySelector('.g'), tail = t1.querySelector('.tail');
-  let gs = 64; const setT1 = () => { g.style.fontSize = gs + 'px'; if (tail) tail.style.fontSize = Math.round(gs * 0.69) + 'px'; };
+  let gs = 82;const setT1 = () => { g.style.fontSize = gs + 'px'; if (tail) tail.style.fontSize = Math.round(gs * 0.69) + 'px'; };
   setT1(); while (t1.scrollWidth > t1.clientWidth + 0.5 && gs > 26){ gs -= 1; setT1(); }
   if (t1.scrollWidth > t1.clientWidth + 0.5) info.fitFail.push('見出し1行目');
-  if (!fitText(host.querySelector('#fitMain'), 46, 22)) info.fitFail.push('見出し2行目');
-  if (!fitText(host.querySelector('#fitPrice'), 96, 48)) info.fitFail.push('価格');
+  if (!fitText(host.querySelector('#fitMain'), 64, 22)) info.fitFail.push('見出し2行目');
+  if (!fitText(host.querySelector('#fitPrice'), 72, 40)) info.fitFail.push('価格');
   fitText(host.querySelector('#fitSpc'), 19, 12);
   fitText(host.querySelector('#fitSy'), 26, 14);
   ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
@@ -1474,7 +1485,7 @@ async function applyExtraction(r, opts = {}){
     drawRectNorm(Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
     fpMsg = '間取り図を切り出しました(範囲がずれていれば図面上をドラッグして選び直してください)。';
   } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
-  if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
+  if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.subTail = F.copyOptions[0].subTail || ''; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
   touch(); syncInputs(); render();
   return `<b>読み取り完了</b>${opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`;
 }
@@ -1506,9 +1517,10 @@ function genCopyLocal(){
   const p = F.prop; const reno = F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join(''));
   const lay = p.layout || '', fl = isBlank(p.floor) ? '' : p.floor + '階', dir = p.direction ? (p.direction.replace(/向き$/, '') + '向き') : '';
   const area = isBlank(p.area) ? '' : fmt(p.area, 2) + '㎡';
-  // 見出しの枠に大きな文字のまま収まる長さ:1行目(緑)7文字+小さな文字3文字まで、2行目12文字まで
+  // 見出しは横幅いっぱいに大きく出す。価格より大きな文字のまま収まる長さ:1行目(緑)9文字まで、2行目11文字まで
   const opts = [];
-  opts.push(reno ? {angle:'リフォーム済みの安心感', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'}
+  if (reno) opts.push({angle:'フルリノベーション済み', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'});
+  opts.push(reno ?{angle:'リフォーム済みの安心感', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'}
                  : {angle:'同じマンション内での住み替え', sub:'同じマンション', subTail:'で', main:'住み替えませんか？'});
   opts.push({angle:'ご親族の近居', sub:'ご家族の近く', subTail:'に', main:'もうひと部屋いかがですか？'});
   opts.push(lay && fl ? {angle:'お部屋の特徴', sub:`${fl}・${lay}`.slice(0, 9), subTail:'が', main:'売りに出ました'}
@@ -1529,7 +1541,7 @@ $('#btnGenCopyAI').addEventListener('click', async () => {
 物件情報:${JSON.stringify(facts)}
 条件:
 - 3案はそれぞれ別の切り口にする。切り口の候補:「同じマンション内での住み替え」「ご親族の近居」「リノベーション済みの安心感」(リノベ内容が空なら別の切り口に)。
-- チラシ上部の大きな2行の見出しにする。sub(1行目・緑の大きな文字)は全角7文字以内、subTail(1行目の後ろに小さく付く助詞など)は全角3文字以内(不要なら空)、main(2行目)は全角12文字以内。句読点込み。例:sub「リフォーム済み」subTail「の」main「物件に住み替えませんか？」
+- チラシ上部の大きな2行の見出しにする。見出しは価格よりも大きく目立たせる。sub(1行目・緑の大きな文字)は全角9文字以内、subTail(1行目の後ろに小さく付く助詞など)は全角2文字以内(不要なら空)、sub+subTailで9文字以内、main(2行目)は全角11文字以内。句読点込み。例:sub「フルリノベーション」subTail「」main「済みのお部屋が出ました」
 - 「最高」「格安」「日本一」「完璧」「絶対」「抜群」「完全」「万全」「厳選」など、不動産の表示に関する公正競争規約で使用が制限される言葉や、根拠のない最上級表現は使わない。
 - 物件情報にない事実(眺望、日当たり、駅距離など)は書かない。
 - angle には切り口を短く書く。`;
@@ -1600,7 +1612,7 @@ function runChecks(){
   if (layoutInfo.infoOverflow || layoutInfo.pageOverflow || layoutInfo.fitFail.length) add('err', 'レイアウトがA4に収まっていません。プレビュー上部の警告を確認してください。');
   if (layoutInfo.renoTotal > layoutInfo.renoShown) add('info', `リノベーション項目は${layoutInfo.renoTotal}件中${layoutInfo.renoShown}件を表示しています。`, null, 't2');
   { const c = F.copy, n1 = (c.sub || '').length + (c.subTail || '').length * 0.7, n2 = (c.main || '').length;
-    if (n1 > 10.5 || n2 > 13) add('warn', `見出しが長いため文字が小さくなり、目立ちにくくなっています。1行目は7〜9文字、2行目は12文字くらいまでがおすすめです(今:1行目${(c.sub || '').length + (c.subTail || '').length}文字・2行目${n2}文字)。`, null, 't5'); }
+    if (n1 > 9.5 || n2 > 11.5) add('warn', `見出しが長いため文字が価格より小さくなり、目立ちにくくなっています。1行目は9文字、2行目は11文字くらいまでがおすすめです(今:1行目${(c.sub || '').length + (c.subTail || '').length}文字・2行目${n2}文字)。`, null, 't5'); }
   if (layoutInfo.photoH < PHOTO_H) add('info', `A4に収めるため写真の段を${layoutInfo.photoH}pxに下げています。`);
   if (!out.some(o => o.lv !== 'info')) add('ok', '必須表示・表現ルールのチェックはすべてOKです。');
   lastChecks = out;
