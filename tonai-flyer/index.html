@@ -634,10 +634,19 @@ function layoutPass(){
   }
   if (shown === 0 && items.length){ const rb = host.querySelector('#renoBox'); if (rb) rb.style.display = 'none'; }
   info.renoShown = shown; info.infoOverflow = over();
+  // ①' リノベ内容が少ない・無いときは、物件情報エリアの空いた高さの分だけ写真エリアを大きくする(合計の高さは同じ)
+  const bInfo = host.querySelector('#bInfo'), notes = host.querySelector('#notes');
+  let extra = 0;
+  if (!info.infoOverflow && notes){
+    const above = [...spec.children].filter(e => e !== notes && e.offsetHeight > 0).pop();
+    const free = notes.offsetTop - (above ? above.offsetTop + above.offsetHeight : 0) - 8;
+    extra = Math.max(0, Math.min(120, Math.floor(free / 10) * 10));   // 間取り図が小さくなりすぎないよう最大120px
+  }
+  bInfo.style.height = (330 - extra) + 'px';
   // ② lower the photo area when the whole page does not fit
   const inner = host.querySelector('#inner');
   const pageOver = () => inner.scrollHeight > inner.clientHeight + 1;
-  let h = 280; const ph = host.querySelector('#bPh');
+  let h = 280 + extra; const ph = host.querySelector('#bPh');
   const setH = hh => { ph.style.height = hh + 'px'; ph.querySelector('.s1').style.height = ph.querySelector('.r2').style.height = (hh - 10)/2 + 'px'; };
   setH(h);
   while (pageOver() && h > 220){ h -= 10; setH(h); }
@@ -1109,7 +1118,9 @@ function parseItems(items){
   }
   if ((m = find(/専有面積/, /(\d{1,3}\.\d{1,2})/))) r.area_sqm = +m[1];
   if ((m = find(/バルコニー(?:面積)?/, /(\d{1,3}(?:\.\d{1,2})?)\s*(?:㎡|m)/))) r.balcony_sqm = +m[1];
-  if (r.balcony_sqm != null && r.area_sqm != null && r.balcony_sqm >= r.area_sqm) r.balcony_sqm = null;   // 専有面積を拾い間違えたとき
+  // 読み間違い対策:バルコニーは専有面積より小さく、60㎡以下のはず(「8.00㎡」を「800」と読むことがある)
+  if (r.balcony_sqm != null && (r.balcony_sqm > 60 || (r.area_sqm != null && r.balcony_sqm >= r.area_sqm))) r.balcony_sqm = null;
+  if (r.area_sqm != null && (r.area_sqm < 10 || r.area_sqm > 400)) r.area_sqm = null;
   // 文字認識では「築年月」「総戸数」の1文字目が化けやすいので、後ろの文字でも探す
   if ((m = find(/築年月|築年|竣工|建築年|完成年|年月/, /((?:昭和|平成|令和)\s*(?:\d+|元)|\d{4})\s*年\s*(\d{1,2})\s*月/))) r.built = wareki(m[1] + '年') + m[2] + '月';
   if ((m = find(/所在階|階数|階建/, /(\d+)\s*階部分/))) r.floor = +m[1];
