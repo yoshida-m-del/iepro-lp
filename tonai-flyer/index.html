@@ -60,6 +60,11 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .status{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--pale);font-size:12px;line-height:1.6;display:none}
 .status.show{display:block}
 .status.err{background:#F7DCDC;color:var(--ui-err)}
+.re-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--ui-line);border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px}
+.re-row.same{border-color:var(--main)}
+.re-row.on{background:#EEF4F7;border-color:var(--main)}
+.re-row button{flex:none}
+.re-tag{background:var(--main);color:#fff;border-radius:3px;padding:0 4px;font-size:11px}
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--main);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .pages{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -203,7 +208,8 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .tel{display:flex;align-items:center;gap:10px;margin-top:4px;height:46px}
 .tel .lb{font-size:13px;font-weight:700;color:#fff;background:var(--main);border-radius:4px;padding:2px 8px;white-space:nowrap}
 .tel .no{font-size:34px;font-weight:900;color:var(--main);white-space:nowrap;line-height:1;letter-spacing:.01em}
-.tel .fax{font-size:13px;color:var(--sub);white-space:nowrap;align-self:flex-end;padding-bottom:4px}
+.tel .subs{display:flex;flex-direction:column;align-self:flex-end;padding-bottom:4px}
+.tel .fax{font-size:13px;color:var(--sub);white-space:nowrap;line-height:1.35}
 .legal{margin-top:6px;font-size:12px;color:var(--sub);line-height:17px}
 .ft-r{width:110px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
 .qr{width:96px;height:96px;display:flex;align-items:center;justify-content:center}
@@ -275,6 +281,12 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 
       <!-- ② 物件 -->
       <section class="sec" id="t2">
+        <h2>チラシに載せる店舗</h2>
+        <div class="row" id="branchSel" style="gap:16px;margin-bottom:6px">
+          <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="branch" value="osaka" style="width:auto"> 大阪支店</label>
+          <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="branch" value="tokyo" style="width:auto"> 東京支店</label>
+        </div>
+        <p class="hint" style="margin-bottom:14px">チラシ下の住所・電話番号・FAXが切り替わります(各支店の住所・電話は「会社設定」で登録)。</p>
         <h2>物件情報</h2>
         <p class="hint" style="margin-top:-4px">黄色の欄は未入力です。チラシには <b>[○○.○○]㎡</b> のような仮表示が入ります。</p>
         <div class="grid2" id="propFields"></div>
@@ -305,6 +317,15 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
       <!-- ④ 成約事例・支払 -->
       <section class="sec" id="t4">
         <h2>マンション内成約事例</h2>
+        <div class="drop" id="dropRe"><strong>レインズの成約事例PDFをドロップ</strong>ご自身でレインズから保存したPDF・画面の画像(クリックで選択)</div>
+        <input type="file" id="fileRe" accept="application/pdf,image/*" hidden>
+        <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">レインズの画面の文字をコピーして貼り付ける</summary>
+          <textarea id="reText" rows="4" placeholder="レインズの検索結果の表を選択してコピーし、ここに貼り付け" style="margin-top:6px"></textarea>
+          <button id="btnReText" class="small" style="margin-top:6px">貼り付けた文字から読み込む</button>
+        </details>
+        <div class="status" id="reStatus"></div>
+        <div id="reList"></div>
+        <p class="hint" style="margin:8px 0 12px">レインズへのログインと検索はご自身で行ってください(このアプリはレインズに接続しません)。成約価格をチラシに載せてよいかは、レインズの利用規程を確認してください。</p>
         <div class="grid2">
           <div><label class="f">間取り</label><input data-bind="seiyaku.layout" placeholder="4LDK"></div>
           <div><label class="f">専有面積(㎡)</label><input data-bind="seiyaku.area" data-type="num" placeholder="104.24"></div>
@@ -366,9 +387,13 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
   <h2>会社設定(一度登録すれば毎回自動で入ります)</h2>
   <div class="grid2">
     <div class="full"><label class="f">会社名</label><input data-set="company"></div>
-    <div class="full"><label class="f">住所</label><input data-set="address"></div>
-    <div><label class="f">電話番号</label><input data-set="tel" placeholder="03-0000-0000"></div>
-    <div><label class="f">FAX番号</label><input data-set="fax" placeholder="06-0000-0000"></div>
+    <div class="full"><label class="f">大阪支店 住所</label><input data-set="address"></div>
+    <div><label class="f">大阪支店 電話番号</label><input data-set="tel" placeholder="06-0000-0000"></div>
+    <div><label class="f">大阪支店 FAX番号</label><input data-set="fax" placeholder="06-0000-0000"></div>
+    <div class="full"><label class="f">東京支店 住所</label><input data-set="tk_address" placeholder="〒000-0000 東京都…"></div>
+    <div><label class="f">東京支店 電話番号</label><input data-set="tk_tel" placeholder="03-0000-0000"></div>
+    <div><label class="f">東京支店 FAX番号</label><input data-set="tk_fax" placeholder="03-0000-0000"></div>
+    <div><label class="f">東京支店 フリーダイヤル</label><input data-set="tk_tel2" placeholder="0120-000-000"></div>
     <div class="full"><label class="f">宅地建物取引業者免許番号</label><input data-set="license" placeholder="国土交通大臣(1)第00000号"></div>
     <div class="full"><label class="f">資料請求フォームのURL(QRコードを自動生成。マンション名・部屋番号を自動で付けます)</label><input data-set="qrUrl" placeholder="https://"></div>
     <div class="full"><label class="f">ロゴ画像</label>
@@ -455,12 +480,21 @@ const MAIN_COLORS = ['#2C5468','#3D6B5C','#4A4F6E'];
 const ACCENT_COLORS = ['#C8641E','#B5862A','#B23A3A'];
 // 会社情報の初期値(設定画面で変更できます)
 const COMPANY_DEFAULTS = {company:'いえプロ不動産', address:'〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階', tel:'06-6185-1252', fax:'06-6185-1253', license:'国土交通大臣(1)第11002号', qrUrl:'https://yoshida-m-del.github.io/iepro-lp/tonai-form/'};
-let settings = Object.assign({...COMPANY_DEFAULTS, logo:'', mainColor:'#2C5468', accentColor:'#C8641E', apiKey:'', model:'claude-opus-5-5'}, LS.get('tonai-settings', {}));
+// 東京支店の住所・電話(会社設定で登録。チラシごとに大阪支店/東京支店を選べる)
+const TOKYO_DEFAULTS = {tk_address:'〒141-0022 東京都品川区東五反田1丁目10-8-2F', tk_tel:'03-6409-6456', tk_tel2:'0120-070-252', tk_fax:'03-6409-6475'};
+const BRANCHES = {osaka:'大阪支店', tokyo:'東京支店'};
+let settings = Object.assign({...COMPANY_DEFAULTS, ...TOKYO_DEFAULTS, lastBranch:'osaka', logo:'', mainColor:'#2C5468', accentColor:'#C8641E', apiKey:'', model:'claude-opus-5-5'}, LS.get('tonai-settings', {}));
 Object.keys(COMPANY_DEFAULTS).forEach(k => { if (!settings[k]) settings[k] = COMPANY_DEFAULTS[k]; });
+Object.keys(TOKYO_DEFAULTS).forEach(k => { if (!settings[k]) settings[k] = TOKYO_DEFAULTS[k]; });
+// このチラシに載せる会社情報(選んだ支店の住所・電話・FAX)
+function co(){
+  if (F.branch !== 'tokyo') return settings;
+  return {...settings, address:settings.tk_address, tel:settings.tk_tel, tel2:settings.tk_tel2, fax:settings.tk_fax};
+}
 
 function newFlyer(){
   return {
-    id: uid(), createdAt: Date.now(), updatedAt: Date.now(),
+    id: uid(), createdAt: Date.now(), updatedAt: Date.now(), branch: settings.lastBranch === 'tokyo' ? 'tokyo' : 'osaka',
     prop: {mansion:'', room:'', floor:null, layout:'', area:null, ldk:null, balcony:null, direction:'', price:null, kanri:null, shuzen:null, built:'', units:null, status:'', delivery:''},
     reno: [], renoTitle: 'フルリノベーション内容',
     torihiki: '', expiry: endOfMonth(),
@@ -508,7 +542,7 @@ function ed(path, value, ph, opts = {}){
 function v(val, ph, f = x => x){ return isBlank(val) ? `<span class="ph">${esc(ph)}</span>` : esc(f(val)); }
 
 function flyerHTML(){
-  const p = F.prop, c = F.copy, s = settings;
+  const p = F.prop, c = F.copy, s = co();
   const label = c.label || `${p.mansion || '[マンション名]'}にお住まいの皆さまへ`;
   const slotImg = i => { const ph = F.photos.find(x => x.id === F.slots[i]); return ph ? `<img src="${imgURL(ph.data)}" alt="" draggable="false">` : `<div class="empty">写真を選択</div>`; };
   const roomTxt = isBlank(p.room) ? '' : (/号室$/.test(p.room) ? p.room : p.room + '号室');
@@ -584,7 +618,7 @@ function flyerHTML(){
   <div class="blk ft" id="bFt">
     <div class="ft-l">
       <div class="co" data-goto="settings">${s.logo ? `<img src="${imgURL(s.logo)}" alt="">` : ''}<span class="nm">${v(s.company, '[会社名]')}</span><span class="ad">${v(s.address, '[住所]')}</span></div>
-      <div class="tel" data-goto="settings"><span class="lb">お問い合わせ</span><span class="no">${v(s.tel, '[000-0000-0000]')}</span>${s.fax ? `<span class="fax">FAX ${esc(s.fax)}</span>` : ''}</div>
+      <div class="tel" data-goto="settings"><span class="lb">お問い合わせ</span><span class="no">${v(s.tel, '[000-0000-0000]')}</span>${s.tel2 || s.fax ? `<span class="subs">${s.tel2 ? `<span class="fax">フリーダイヤル ${esc(s.tel2)}</span>` : ''}${s.fax ? `<span class="fax">FAX ${esc(s.fax)}</span>` : ''}</span>` : ''}</div>
       <div class="legal">宅地建物取引業者免許番号 <span data-goto="settings">${v(s.license, '[免許番号]')}</span> / 取引態様:<span data-goto="prop.torihiki">${v(F.torihiki, '[取引態様]')}</span> / 広告有効期限:<span data-goto="prop.expiry">${v(F.expiry ? jpDate(F.expiry) : '', '[○○○○年○月○日]')}</span></div>
     </div>
     <div class="ft-r" data-goto="settings"><div class="qr">${qr ? `<img src="${qr}" alt="QRコード">` : '<div class="empty">QRコード<br>(URL未設定)</div>'}</div><div class="cap">資料請求はこちら</div></div>
@@ -598,6 +632,7 @@ function qrTarget(){
   const params = new URLSearchParams();
   if (F.prop.mansion) params.set('b', F.prop.mansion);
   if (F.prop.room) params.set('r', String(F.prop.room).replace(/号室$/, ''));
+  if (F.branch === 'tokyo') params.set('src', '棟内チラシ(東京支店)');   // 問い合わせの記録・通知メールの「流入元」に東京支店と出す
   const qs = params.toString(); if (!qs) return base;
   return base + (base.includes('?') ? '&' : '?') + qs;
 }
@@ -749,6 +784,7 @@ function syncInputs(){
     const need = path.startsWith('prop.') || path === 'torihiki' || path === 'expiry' || path.startsWith('seiyaku.') || (path.startsWith('pay.') && F.pay.show && path !== 'pay.show' && path !== 'pay.rateType');
     el.classList.toggle('missing', need && isBlank(t === 'lines' ? (F.reno.length ? 1 : '') : getPath(F, path)));
   });
+  $$('#branchSel input').forEach(r => r.checked = r.value === (F.branch === 'tokyo' ? 'tokyo' : 'osaka'));
   $('#payFields').style.opacity = F.pay.show ? 1 : .55;
   $('#flyerName').textContent = flyerTitle(F);
 }
@@ -765,6 +801,11 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (e.target.closest('[data-bind]')) { syncInputs(); render(); } });
 
+$('#branchSel').addEventListener('change', e => {
+  F.branch = e.target.value; settings.lastBranch = F.branch; LS.set('tonai-settings', settings);   // 次に作るチラシも同じ支店で始める
+  touch(); syncInputs(); render();
+  const s = co(); if (!s.address || !s.tel) toast(`${BRANCHES[F.branch]}の住所・電話番号を「会社設定」で登録してください`);
+});
 function showTab(id){ $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id)); $$('.sec').forEach(s => s.classList.toggle('on', s.id === id)); }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
 
@@ -1063,10 +1104,15 @@ const ocrClean = t => z2h(t)
   .replace(/(\d)[.・](\d{3})(?=\s*(?:万|円))/g, '$1,$2')   // 9.980万 → 9,980万
   .trim();
 async function ocrExtract(dataURL, onProgress, extraItems = []){
+  const items = await ocrItems(dataURL, onProgress);
+  if (items.length < 5) return null;
+  return parseItems(items.concat(extraItems));
+}
+async function ocrItems(dataURL, onProgress, psm){   // psm '11':表のように文字が散らばった画像向け
   if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   const worker = await Tesseract.createWorker('jpn', 1, {logger: m => { if (m.status === 'recognizing text' && onProgress) onProgress(m.progress); }});
   let data;
-  try { ({data} = await worker.recognize(dataURL)); } finally { await worker.terminate(); }
+  try { if (psm) await worker.setParameters({tessedit_pageseg_mode:psm}); ({data} = await worker.recognize(dataURL)); } finally { await worker.terminate(); }
   const img = await loadImg(dataURL);
   const W = img.width, H = img.height, s = 842 / Math.max(W, H);   // PDF(A4横 842pt)と同じ尺度にそろえる
   const items = [];
@@ -1081,8 +1127,104 @@ async function ocrExtract(dataURL, onProgress, extraItems = []){
     (l.words || []).forEach(w => { const prev = seg[seg.length - 1]; if (prev && w.bbox.x0 - prev.bbox.x1 > lh * 2.5) flush(); seg.push(w); });
     flush();
   });
-  if (items.length < 5) return null;
-  return parseItems(items.concat(extraItems));
+  return items;
+}
+
+/* ===== レインズの成約事例(ご自身でレインズから保存したPDF・画像・コピーした文字)を読む =====
+   レインズへの自動ログインや自動取得はしない。読み込んだ資料の文字から「間取り・面積・階・成約価格」の組を探す。 */
+function itemsToLines(items){
+  const lines = [];
+  [...new Set(items.map(i => i.page))].forEach(pg => {
+    let its = items.filter(i => i.page === pg).map(i => ({...i, s:i.s.normalize('NFKC')})).sort((a, b) => b.y - a.y || a.x - b.x);
+    // 表のせまい欄で「8,480」と「万円」が2行に分かれたとき、単位を上の数字にくっつける
+    its = its.filter(u => {
+      if (!/^(万円|万|円|m2|㎡|階)$/.test(u.s)) return true;
+      const n = its.filter(i => i !== u && /\d$/.test(i.s) && i.y > u.y && i.y - u.y < u.h * 2 && i.x < u.x + u.w + 2 && i.x + i.w > u.x - 2).sort((a, b) => a.y - b.y)[0];
+      if (!n) return true;
+      n.s += u.s; return false;
+    });
+    let cur = [];
+    const flush = () => { if (cur.length) lines.push(cur.sort((a, b) => a.x - b.x).map(i => i.s).join(' ')); cur = []; };
+    its.forEach(i => { if (cur.length && Math.abs(cur[0].y - i.y) > Math.max(3, Math.min(cur[0].h, i.h) * 0.6)) flush(); cur.push(i); });
+    flush();
+  });
+  return lines;
+}
+function parseReinsLines(lines){
+  const recs = []; let cur = null;
+  const push = () => { if (cur && cur.price != null && cur.area != null) recs.push(cur); };
+  const start = () => { push(); cur = {layout:'', area:null, floor:null, price:null, date:'', text:[]}; };
+  start();
+  lines.map(l => z2h(String(l)).replace(/\t/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).forEach(line => {
+    const toks = [];   // 1行の中の値を、出てきた順に拾う
+    const add = (re, type, fn) => { let m; re.lastIndex = 0; while ((m = re.exec(line))){ const v = fn(m, line.slice(Math.max(0, m.index - 8), m.index)); if (v != null) toks.push({i:m.index, type, v}); } };
+    add(/(\d)\s*(SLDK|SDK|LDK|DK|LK|K|R)(?![a-z])|ワンルーム/gi, 'layout', m => m[1] ? m[1] + m[2].toUpperCase() : '1R');
+    add(/(\d{2,3}\.\d{1,2})\s*(?:㎡|m2|m²|平米)?/g, 'area', (m, pre) => /バルコ|ﾊﾞﾙｺ|敷地|土地|延床|建物面積|ルーフ|テラス|庭|単価/.test(pre) || /^\s*(?:万|円|%)/.test(line.slice(m.index + m[0].length)) ? null : (+m[1] >= 10 && +m[1] <= 400 ? +m[1] : null));
+    add(/(?:(\d+)\s*億\s*)?(\d{1,3}(?:,\d{3})+|\d{3,5})\s*万/g, 'price', (m, pre) => /単価|管理|修繕|積立|手数料|賃料/.test(pre) || line.slice(m.index + m[0].length).match(/^円?\s*\/\s*(?:㎡|坪)/) ? null : (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]));
+    // 文字認識で「万円」が化けたとき用:単位のない「8,480」も成約価格(万円)とみなす
+    add(/(?<![\d,.])(\d{1,2},\d{3})(?![\d,.]|\s*(?:万|円))/g, 'price', (m, pre) => /単価|管理|修繕|積立|手数料|賃料|戸/.test(pre) ? null : toNum(m[1]));
+    add(/(\d{1,3}(?:,\d{3}){2,})\s*円/g, 'price', (m, pre) => { const v = toNum(m[1]); return v >= 1000000 && !/単価|管理|修繕|積立|手数料|賃料/.test(pre) ? Math.round(v / 10000) : null; });
+    add(/(\d{1,2})\s*階(?!建)/g, 'floor', (m, pre) => /(?:地上|地下)\s*$/.test(pre) ? null : +m[1]);
+    add(/所在階\s*:?\s*(\d{1,2})(?!\d|\s*階)/g, 'floor', m => +m[1]);
+    add(/成約(?:年月日|日|年月)?\s*:?\s*((?:20\d\d|令和\s*\d+|R\s*\d+)\s*[年./]\s*\d{1,2}(?:\s*[月./]\s*\d{1,2}\s*日?)?)/g, 'date', m => m[1].replace(/\s/g, ''));
+    if (!toks.some(t => t.type === 'date')) add(/((?:20\d\d|令和\s*\d+|R\s*\d+)\s*[年./]\s*\d{1,2}\s*[月./]\s*\d{1,2}\s*日?)/g, 'date', (m, pre) => /築|竣工|建築|登録|変更/.test(pre) ? null : m[1].replace(/\s/g, ''));
+    toks.sort((a, b) => a.i - b.i);
+    // 1行に面積が2つあれば、2つ目は㎡単価やバルコニーなので使わない
+    const ai = toks.findIndex(t => t.type === 'area');
+    for (let k = toks.length - 1; ai >= 0 && k > ai; k--) if (toks[k].type === 'area') toks.splice(k, 1);
+    // 同じ種類の値がもう一度出てきたら、次の事例とみなす
+    toks.forEach(t => { if (t.type !== 'date' && cur[t.type] != null && cur[t.type] !== '') start(); if (cur[t.type] == null || cur[t.type] === '') cur[t.type] = t.v; });
+    if (toks.length) cur.text.push(line);
+    else if (cur.text.length) cur.text.push(line);
+  });
+  push();
+  recs.forEach(r => { r.text = r.text.slice(0, 3).join(' / ').slice(0, 120); });
+  return recs;
+}
+function reStatus(html, err = false){ const s = $('#reStatus'); s.className = 'status show' + (err ? ' err' : ''); s.innerHTML = html; }
+let reRecs = [];
+function showReins(recs, how){
+  reRecs = recs;
+  if (!recs.length){ $('#reList').innerHTML = ''; reStatus('成約事例(間取り・面積・成約価格の組)を見つけられませんでした。下の欄に手で入力してください。', true); return; }
+  const mansion = (F.prop.mansion || '').replace(/\s/g, '');
+  const same = r => mansion && r.text.replace(/\s/g, '').includes(mansion);
+  recs.sort((a, b) => same(b) - same(a));
+  reStatus(`<b>${recs.length}件の成約事例を見つけました</b>${how === 'ocr' ? '(画像の文字認識で読み取りました。数字の読み間違いに注意してください)' : ''}。チラシに載せる事例の「この事例を使う」を押してください。<br>※同じマンションの事例か、必ず資料と見比べて確認してください。`);
+  $('#reList').innerHTML = recs.map((r, i) => `<div class="re-row${same(r) ? ' same' : ''}"><div><b>${esc(r.layout || '間取り?')} / ${fmt(r.area, 2)}㎡ / ${r.floor != null ? r.floor + '階' : '階?'} / ${fmtMan(r.price)}万円</b>${r.date ? ` <span class="hint">成約 ${esc(r.date)}</span>` : ''}${same(r) ? ' <span class="re-tag">同じマンション名</span>' : ''}<div class="hint">${esc(r.text)}</div></div><button class="small" data-re="${i}">この事例を使う</button></div>`).join('');
+}
+setupDrop($('#dropRe'), $('#fileRe'), files => handleReins(files[0]));
+$('#btnReText').addEventListener('click', () => { const t = $('#reText').value; if (!t.trim()) return reStatus('文字が貼り付けられていません。', true); showReins(parseReinsLines(t.split(/\r?\n/)), 'text'); });
+$('#reList').addEventListener('click', e => {
+  const b = e.target.closest('[data-re]'); if (!b) return; const r = reRecs[+b.dataset.re];
+  Object.assign(F.seiyaku, {layout:r.layout || F.seiyaku.layout, area:r.area, floor:r.floor != null ? r.floor : F.seiyaku.floor, price:r.price});
+  touch(); syncInputs(); render();
+  $$('#reList .re-row').forEach((row, i) => row.classList.toggle('on', i === +b.dataset.re));
+  reStatus(`<b>成約事例を反映しました</b>:${esc(r.layout || '')} / ${fmt(r.area, 2)}㎡ / ${r.floor != null ? r.floor + '階' : ''} / ${fmtMan(r.price)}万円${r.floor == null || !r.layout ? '<br><span style="color:#7A5B00">読み取れなかった項目は下の欄に入力してください。</span>' : ''}`);
+});
+async function handleReins(file){
+  try {
+    let lines = [], how = 'pdf';
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    let pages = [];
+    if (isPdf){
+      reStatus('<span class="spinner"></span>PDFの文字を読み取っています…');
+      const buf = await file.arrayBuffer();
+      if (typeof pdfjsLib === 'undefined') throw new Error('PDF表示ライブラリを読み込めませんでした(インターネット接続を確認してください)');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const items = await pdfTextItems(buf);
+      if (items.length >= 5) lines = itemsToLines(items);
+      else pages = await renderPdfPages(buf);
+    } else if (file.type.startsWith('image/')) pages = [await readFile(file)];
+    else throw new Error('PDFか画像ファイルを選んでください。');
+    if (pages.length){
+      how = 'ocr';
+      for (let i = 0; i < pages.length; i++){
+        const its = await ocrItems(pages[i], p => reStatus(`<span class="spinner"></span>画像の文字を読み取っています…(${i + 1}/${pages.length}ページ) ${Math.round(p * 100)}%`), '11');
+        lines = lines.concat(itemsToLines(its.map(t => ({...t, page:i + 1}))));
+      }
+    }
+    showReins(parseReinsLines(lines), how);
+  } catch (e){ console.error(e); reStatus('読み込みに失敗しました:' + esc(e.message || String(e)), true); }
 }
 
 function parseItems(items){
@@ -1342,7 +1484,7 @@ function ngHits(){
 }
 let lastChecks = [];
 function runChecks(){
-  const p = F.prop, s = settings, out = [];
+  const p = F.prop, s = co(), out = [];
   const add = (lv, msg, fix, tab) => out.push({lv, msg, fix, tab});
   // 公正競争規約に基づく必須表示
   if (!F.torihiki) add('err', '取引態様(売主/媒介/代理)が未選択です。', null, 't2');
@@ -1351,8 +1493,9 @@ function runChecks(){
   if (!F.expiry) add('err', '広告有効期限が未設定です。', null, 't2');
   else if (F.expiry < todayISO()) add('err', `広告有効期限(${jpDate(F.expiry)})が過ぎています。`, null, 't2');
   if (isBlank(p.layout) || isBlank(p.area)) add('warn', '主役物件の間取り・専有面積が未入力です(PDF出力時にも警告します)。', null, 't2');
-  if (!s.company || !s.tel) add('warn', '会社名・電話番号が未登録です(会社設定)。', 'settings');
-  if (!s.address) add('warn', '会社住所が未登録です(会社設定)。', 'settings');
+  const brn = BRANCHES[F.branch] || BRANCHES.osaka;
+  if (!s.company || !s.tel) add('warn', `会社名・${brn}の電話番号が未登録です(会社設定)。`, 'settings');
+  if (!s.address) add('warn', `${brn}の住所が未登録です(会社設定)。`, 'settings');
   if (!s.qrUrl) add('info', '資料請求用URLが未登録のためQRコードが表示されません。', 'settings');
   // お支払い例
   if (F.pay.show){
