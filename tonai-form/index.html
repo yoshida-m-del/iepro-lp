@@ -388,7 +388,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
 
   // ===== 送信(Google Apps Script → スプレッドシート記録+通知メール+自動返信) =====
   // ▼ gas/tonai-request.gs をデプロイしたときの「ウェブアプリのURL」をここに貼り付けます
-  var GAS_URL = '';
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxnvUL2adSYZQtzS9t75yjiHLaZW5GDcUsJ86VJpau_ykYS8Ig-rG3x8ummHLe07Slt/exec';   // 「棟内チラシ 資料請求」スプレッドシートの Apps Script(gas/tonai-request.gs)
 
   var sendBtn = $('#send'), sendText = sendBtn.textContent;
   function sendErr(msg) { $('#send-err').textContent = msg; $('#send-err').hidden = !msg; }
