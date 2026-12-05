@@ -85,7 +85,30 @@ input::placeholder, textarea::placeholder { color: var(--disabled-ink); opacity:
 .choice .s { font-size: 13px; color: var(--muted); }
 
 .slots { display: grid; gap: 14px; }
-.slot { display: grid; grid-template-columns: 96px minmax(0, 1fr) 190px; gap: 10px; align-items: center; }
+.slot { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.slot select { min-width: 0; }
+.pick-date { font: inherit; font-size: 16px; text-align: left; min-height: 46px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--muted); cursor: pointer; }
+.pick-date.filled { color: var(--ink); font-weight: 700; }
+.pick-date.on { border: 2px solid var(--band); box-shadow: 0 0 0 3px color-mix(in srgb, var(--band) 18%, transparent); }
+.cal { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--field); }
+.cal-for { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--band); text-align: center; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-month { font-size: 17px; font-weight: 700; }
+.cal-nav { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink); }
+.cal-nav:disabled { opacity: .3; cursor: default; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal-week span { font-size: 12px; color: var(--muted); padding: 4px 0; }
+.cal-week .sun { color: #C0392B; } .cal-week .sat { color: #2563C9; }
+.cal-day { font: inherit; font-size: 15px; height: 44px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; position: relative; color: var(--ink); padding: 0; }
+.cal-day:hover:not(:disabled) { border-color: var(--band); }
+.cal-day:disabled { color: var(--disabled-ink); background: var(--disabled); cursor: not-allowed; }
+.cal-day.s1 { background: var(--band); color: #fff; font-weight: 700; }
+.cal-day.s2 { border: 2px solid var(--accent); font-weight: 700; }
+.cal-day .tag { position: absolute; top: 1px; right: 4px; font-size: 9px; font-weight: 700; }
+.cal-legend { margin: 10px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; justify-content: center; }
+.lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.lg1 { background: var(--band); } .lg2 { border: 2px solid var(--accent); box-sizing: border-box; } .lgx { background: var(--disabled); }
+.pick-clear { font: inherit; font-size: 13px; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 8px 0 0; display: block; margin: 0 auto; }
 .slot .err { grid-column: 1 / -1; }
 .slot-label { font-weight: 700; font-size: 15px; }
 .notes { margin: 0; padding-left: 1.2em; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
@@ -115,7 +138,8 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
 @media (max-width: 560px) {
   .choices, .choices.three { grid-template-columns: 1fr; }
   .step { padding: 18px; }
-  .slot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .slot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .cal { padding: 10px 6px; }
   .slot-label { grid-column: 1 / -1; }
   .confirm dl { grid-template-columns: 1fr; }
   .confirm dt { border-bottom: 0; padding-bottom: 0; }
@@ -189,21 +213,35 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
         <h2 id="h-3"><span class="num">3</span>ご希望の日時 <span class="opt">任意</span></h2>
         <ul class="notes">
           <li>ご連絡・ご内覧・ご訪問査定のご希望があればお選びください。担当者から日時を確定のご連絡をします。</li>
-          <li>火曜日・水曜日は定休日のため選べません。</li>
+          <li>火曜日・水曜日（定休日）と、年末年始などの休業日は選べません。</li>
         </ul>
         <div class="slots">
           <div class="slot field">
             <span class="slot-label">第1希望</span>
-            <input type="date" id="date-1" aria-label="第1希望の日付">
+            <button type="button" class="pick-date on" id="pick-1" aria-label="第1希望の日付を選ぶ">日付を選択</button>
+            <input type="hidden" id="date-1">
             <select id="time-1" aria-label="第1希望の時間帯"></select>
             <p class="err" id="err-slot-1" hidden></p>
           </div>
           <div class="slot field">
             <span class="slot-label">第2希望</span>
-            <input type="date" id="date-2" aria-label="第2希望の日付">
+            <button type="button" class="pick-date" id="pick-2" aria-label="第2希望の日付を選ぶ">日付を選択</button>
+            <input type="hidden" id="date-2">
             <select id="time-2" aria-label="第2希望の時間帯"></select>
             <p class="err" id="err-slot-2" hidden></p>
           </div>
+        </div>
+        <div class="cal">
+          <p class="cal-for" id="cal-for">第1希望の日付を選んでください</p>
+          <div class="cal-head">
+            <button type="button" class="cal-nav" id="cal-prev" aria-label="前の月">‹</button>
+            <span class="cal-month" id="cal-month" aria-live="polite"></span>
+            <button type="button" class="cal-nav" id="cal-next" aria-label="次の月">›</button>
+          </div>
+          <div class="cal-week" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <p class="cal-legend"><span><span class="lg lg1"></span>第1希望</span><span><span class="lg lg2"></span>第2希望</span><span><span class="lg lgx"></span>選べない日（定休日・休業日）</span></p>
+          <button type="button" class="pick-clear" id="pick-clear" hidden>第1希望の日時を取り消す</button>
         </div>
       </section>
 
@@ -278,6 +316,12 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   var $ = function (s) { return document.querySelector(s); };
   var loadedAt = Date.now();
   var CLOSED = [2, 3], WD = '日月火水木金土';
+  // 会社の年間休日カレンダー（【令和8年度】年間休日カレンダー(火・水).pdf ／ 2026年8月〜2027年7月）に合わせた例外
+  // 火・水以外の休業日（年末年始・ゴールデンウィーク）
+  var CLOSED_DATES = ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-31',
+    '2027-01-01', '2027-01-02', '2027-01-03', '2027-05-01', '2027-05-02', '2027-05-03'];
+  // 火・水でも営業する日（年明けの振替出勤）
+  var OPEN_DATES = ['2027-01-05', '2027-01-06'];
   var TIMES = ['10:00〜12:00', '12:00〜15:00', '15:00〜18:00', '18:00以降', '時間帯の指定なし'];
   var TEL = '06-6185-1252';
 
@@ -309,13 +353,60 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   // ===== 日付・時間帯 =====
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   var tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
-  var max = new Date(); max.setDate(max.getDate() + 90);
+  function isClosed(d) { var k = iso(d); return CLOSED_DATES.indexOf(k) >= 0 || (CLOSED.indexOf(d.getDay()) >= 0 && OPEN_DATES.indexOf(k) < 0); }
+  var minD = new Date(); minD.setHours(0, 0, 0, 0); minD.setDate(minD.getDate() + 1);
+  var maxD = new Date(minD); maxD.setDate(maxD.getDate() + 60);
+  function selectable(d) { return d >= minD && d <= maxD && !isClosed(d); }
+  var cal = { active: 1, view: new Date(minD.getFullYear(), minD.getMonth(), 1) };
+  function renderCal() {
+    var y = cal.view.getFullYear(), m = cal.view.getMonth();
+    $('#cal-month').textContent = y + '年 ' + (m + 1) + '月';
+    $('#cal-prev').disabled = new Date(y, m, 1) <= new Date(minD.getFullYear(), minD.getMonth(), 1);
+    $('#cal-next').disabled = new Date(y, m + 1, 1) > maxD;
+    var g = $('#cal-grid'); g.innerHTML = '';
+    for (var k = 0; k < new Date(y, m, 1).getDay(); k++) g.appendChild(document.createElement('span'));
+    var last = new Date(y, m + 1, 0).getDate();
+    for (var day = 1; day <= last; day++) (function (d) {
+      var s = iso(d), b = document.createElement('button');
+      b.type = 'button'; b.className = 'cal-day'; b.textContent = d.getDate();
+      var ok = selectable(d); b.disabled = !ok;
+      var is1 = $('#date-1').value === s, is2 = $('#date-2').value === s;
+      if (is1) b.classList.add('s1');
+      if (is2) { b.classList.add('s2'); var t = document.createElement('span'); t.className = 'tag'; t.textContent = '2'; t.setAttribute('aria-hidden', 'true'); b.appendChild(t); }
+      b.setAttribute('aria-label', fmt(d) + (isClosed(d) ? '、休業日' : (!ok ? '、選べません' : '')) + (is1 ? '、第1希望' : '') + (is2 ? '、第2希望' : ''));
+      b.addEventListener('click', function () {
+        $('#date-' + cal.active).value = s; clearErr('slot-' + cal.active); renderAll();
+        $('#time-' + cal.active).focus();
+      });
+      g.appendChild(b);
+    })(new Date(y, m, day));
+  }
+  function renderAll() {
+    [1, 2].forEach(function (i) {
+      var btn = $('#pick-' + i), d = parseDate($('#date-' + i).value);
+      btn.textContent = d ? fmt(d) : '日付を選択';
+      btn.classList.toggle('filled', !!d);
+      btn.classList.toggle('on', cal.active === i);
+      btn.setAttribute('aria-pressed', String(cal.active === i));
+    });
+    $('#cal-for').textContent = '第' + cal.active + '希望の日付を選んでください';
+    var c = $('#pick-clear'); c.textContent = '第' + cal.active + '希望の日時を取り消す';
+    c.hidden = !($('#date-' + cal.active).value || $('#time-' + cal.active).value);
+    renderCal();
+  }
   [1, 2].forEach(function (i) {
-    $('#date-' + i).min = iso(tmr); $('#date-' + i).max = iso(max);
     $('#time-' + i).innerHTML = '<option value="">時間帯を選択</option>' + TIMES.map(function (t) { return '<option>' + t + '</option>'; }).join('');
-    $('#date-' + i).addEventListener('change', function () { clearErr('slot-' + i); });
-    $('#time-' + i).addEventListener('change', function () { clearErr('slot-' + i); });
+    $('#time-' + i).addEventListener('change', function () { clearErr('slot-' + i); cal.active = i; renderAll(); });
+    $('#pick-' + i).addEventListener('click', function () {
+      cal.active = i;
+      var d = parseDate($('#date-' + i).value); if (d) cal.view = new Date(d.getFullYear(), d.getMonth(), 1);
+      renderAll();
+    });
   });
+  $('#cal-prev').addEventListener('click', function () { cal.view.setMonth(cal.view.getMonth() - 1); renderCal(); });
+  $('#cal-next').addEventListener('click', function () { cal.view.setMonth(cal.view.getMonth() + 1); renderCal(); });
+  $('#pick-clear').addEventListener('click', function () { $('#date-' + cal.active).value = ''; $('#time-' + cal.active).value = ''; clearErr('slot-' + cal.active); renderAll(); });
+  renderAll();
   function parseDate(s) { if (!s) return null; var a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
   function fmt(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; }
 
@@ -351,7 +442,7 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
       if (!d && !t) return;
       if (!d) return bad('slot-' + i, '日付も選んでください。');
       if (!t) return bad('slot-' + i, '時間帯も選んでください。');
-      if (CLOSED.indexOf(d.getDay()) >= 0) return bad('slot-' + i, '火曜日・水曜日は定休日です。別の日を選んでください。');
+      if (isClosed(d)) return bad('slot-' + i, 'この日は休業日です。別の日を選んでください。');
       if (d < parseDate(iso(tmr))) return bad('slot-' + i, '明日以降の日付を選んでください。');
       var k = d.getTime() + t; if (seen.indexOf(k) >= 0) return bad('slot-' + i, '第1希望と同じ日時です。');
       seen.push(k);
