@@ -327,6 +327,8 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .sp-row .vv{flex:1;min-width:0;font-size:19px;font-weight:700;color:#222;white-space:nowrap;overflow:hidden}
 .pr{height:142px}
 .price{font-size:72px;height:76px}
+/* コンマ（,）の下が切れないよう、縦方向ははみ出しても見せる（横幅の判定はそのまま） */
+.price{overflow:visible;overflow-x:clip}
 .qr .empty{width:86px;height:86px;border:1px dashed var(--sub);color:var(--sub);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
 
 @media print{
