@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>資料請求・お問い合わせフォーム｜いえプロ不動産</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+/* 棟内チラシのQRコードから開く資料請求フォーム（xmas2026 の予約フォームと同じ作り） */
+:root {
+  --bg: #F1F7F3; --surface: #FFFFFF; --field: #FFFFFF; --ink: #1B2A22; --muted: #56665C; --line: #CFE0D5;
+  --band: #2A8B56; --band-ink: #FFFFFF; --navy: #1F7A49;
+  --accent: #D46A00; --on-accent: #FFFFFF; --accent-soft: #FDEBD6;
+  --danger: #B42318; --danger-soft: #FDECEA; --disabled: #E9ECF1; --disabled-ink: #9AA3B2; --focus: #2F6FEB;
+  --font: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1913; --surface: #16241C; --field: #111D16; --ink: #E6F0EA; --muted: #A2B8AA; --line: #2C4236;
+    --band: #1E5A3A; --band-ink: #F4F1EC; --navy: #8FD3AE;
+    --accent: #F2A65E; --on-accent: #1E1208; --accent-soft: #33241A; --danger: #F98A80; --danger-soft: #3A1D1D;
+    --disabled: #1A2232; --disabled-ink: #56627A; --focus: #7AA7FF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1913; --surface: #16241C; --field: #111D16; --ink: #E6F0EA; --muted: #A2B8AA; --line: #2C4236;
+  --band: #1E5A3A; --band-ink: #F4F1EC; --navy: #8FD3AE;
+  --accent: #F2A65E; --on-accent: #1E1208; --accent-soft: #33241A; --danger: #F98A80; --danger-soft: #3A1D1D;
+  --disabled: #1A2232; --disabled-ink: #56627A; --focus: #7AA7FF;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.7; }
+[hidden] { display: none !important; }
+.wrap { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+.logo { display: block; width: 180px; max-width: 50vw; height: auto; }
+.topnote { font-size: 12px; color: var(--muted); }
+.hero { padding-block: 24px 26px; display: grid; justify-items: center; text-align: center; gap: 8px; }
+.pill { background: var(--band); color: var(--band-ink); border-radius: 6px; padding: 3px 14px; font-size: 13px; font-weight: 700; }
+.hero h1 { font-size: clamp(22px, 6vw, 28px); font-weight: 900; line-height: 1.4; }
+.hero-note { font-size: 14px; color: var(--muted); }
+.target { margin-top: 6px; width: 100%; box-sizing: border-box; border: 2px solid var(--band); border-radius: 10px; padding: 12px 16px; display: grid; gap: 2px; }
+.target .lbl { font-size: 12px; color: var(--muted); }
+.target .nm { font-size: 18px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+
+main .wrap { padding-block: 24px 64px; display: grid; gap: 20px; }
+form { display: grid; gap: 20px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: grid; gap: 20px; min-width: 0; }
+.step h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: var(--band); color: var(--band-ink); display: inline-grid; place-items: center; font-size: 14px; flex: none; }
+.hint { color: var(--muted); font-size: 13px; }
+
+.field { display: grid; gap: 6px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.label { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0; }
+.req, .opt { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 7px; letter-spacing: .04em; }
+.req { background: var(--accent); color: var(--on-accent); }
+.opt { background: var(--disabled); color: var(--muted); }
+input[type=text], input[type=tel], input[type=email], input[type=date], select, textarea {
+  font: inherit; font-size: 16px; width: 100%; box-sizing: border-box; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); min-height: 46px;
+}
+textarea { min-height: 110px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--disabled-ink); opacity: 1; }
+.field.invalid input, .field.invalid select, .field.invalid .choice label { border-color: var(--danger); }
+.err { color: var(--danger); font-size: 13px; font-weight: 500; }
+
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choices.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choice { position: relative; min-width: 0; }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.choice label { display: grid; gap: 2px; height: 100%; box-sizing: border-box; border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; background: var(--field); }
+.choice input:checked + label { border-color: var(--accent); background: var(--accent-soft); }
+.choice input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choice .t { font-weight: 700; }
+.choice .t::before { content: "□ "; color: var(--muted); }
+.choice input[type=radio] + label .t::before { content: ""; }
+.choice input:checked + label .t::before { content: "☑ "; color: var(--accent); }
+.choice input[type=radio]:checked + label .t::before { content: ""; }
+.choice .s { font-size: 13px; color: var(--muted); }
+
+.slots { display: grid; gap: 14px; }
+.slot { display: grid; grid-template-columns: 96px minmax(0, 1fr) 190px; gap: 10px; align-items: center; }
+.slot .err { grid-column: 1 / -1; }
+.slot-label { font-weight: 700; font-size: 15px; }
+.notes { margin: 0; padding-left: 1.2em; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check input { width: 20px; height: 20px; margin-top: 4px; accent-color: var(--accent); flex: none; }
+details { font-size: 14px; }
+details summary { cursor: pointer; font-weight: 700; }
+details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; color: var(--muted); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; align-items: center; }
+.btn { font: inherit; font-weight: 700; font-size: 16px; border-radius: 999px; padding: 13px 22px; cursor: pointer; border: 2px solid transparent; }
+.btn.primary { background: var(--accent); color: var(--on-accent); font-size: 18px; padding: 15px 36px; }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn:disabled { opacity: .6; cursor: default; }
+.summary-err { background: var(--danger-soft); color: var(--danger); border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
+
+.confirm dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); margin: 0; border-top: 1px solid var(--line); }
+.confirm dt, .confirm dd { margin: 0; padding: 10px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+.confirm dt { color: var(--muted); font-size: 14px; }
+.confirm dd { font-weight: 500; }
+
+.contact { text-align: center; display: grid; gap: 2px; padding: 20px; border: 1px dashed var(--line); border-radius: 12px; }
+.contact .tel { font-size: 26px; font-weight: 900; color: var(--navy); text-decoration: none; }
+.foot { text-align: center; font-size: 12px; color: var(--muted); padding: 0 16px 32px; line-height: 1.8; }
+
+@media (max-width: 560px) {
+  .choices, .choices.three { grid-template-columns: 1fr; }
+  .step { padding: 18px; }
+  .slot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .slot-label { grid-column: 1 / -1; }
+  .confirm dl { grid-template-columns: 1fr; }
+  .confirm dt { border-bottom: 0; padding-bottom: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topbar-in">
+    <picture>
+      <source srcset="images/logo-white.png" media="(prefers-color-scheme: dark)">
+      <img class="logo" src="images/logo-blue.png" alt="いえプロ不動産" width="180" height="29">
+    </picture>
+    <span class="topnote">棟内限定のご案内</span>
+  </div>
+  <div class="wrap hero">
+    <span class="pill">棟内の皆さまへ</span>
+    <h1>資料請求・内覧のお申し込み</h1>
+    <p class="hero-note">1分ほどで入力できます</p>
+    <div class="target" id="target" hidden>
+      <span class="lbl">お問い合わせの物件</span>
+      <span class="nm" id="target-name"></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <form id="f" novalidate>
+      <section class="step" aria-labelledby="h-1">
+        <h2 id="h-1"><span class="num">1</span>ご用件</h2>
+        <fieldset class="field" id="fs-purpose">
+          <legend class="label">ご用件(複数選べます) <span class="req">必須</span></legend>
+          <div class="choices">
+            <div class="choice"><input type="checkbox" name="purpose" id="p-doc" value="資料請求"><label for="p-doc"><span class="t">物件の資料がほしい</span><span class="s">間取り図・価格などの詳しい資料</span></label></div>
+            <div class="choice"><input type="checkbox" name="purpose" id="p-view" value="内覧希望"><label for="p-view"><span class="t">お部屋を見てみたい</span><span class="s">内覧のご予約</span></label></div>
+            <div class="choice"><input type="checkbox" name="purpose" id="p-sell" value="売却査定"><label for="p-sell"><span class="t">自宅の売却査定を頼みたい</span><span class="s">無料・同じマンションの成約事例をもとに</span></label></div>
+            <div class="choice"><input type="checkbox" name="purpose" id="p-other" value="その他のご相談"><label for="p-other"><span class="t">その他のご相談</span><span class="s">住み替え・ご親族の近居など</span></label></div>
+          </div>
+          <p class="err" id="err-purpose" hidden></p>
+        </fieldset>
+        <div class="field" id="prop-field">
+          <label class="label" for="prop">対象のマンション名・部屋番号 <span class="opt">任意</span></label>
+          <input type="text" id="prop" autocomplete="off" placeholder="例)○○マンション 502号室">
+          <p class="hint">チラシのQRコードから開いた場合は自動で入ります。</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="h-2">
+        <h2 id="h-2"><span class="num">2</span>お客様情報</h2>
+        <div class="field">
+          <label class="label" for="name">お名前 <span class="req">必須</span></label>
+          <input type="text" id="name" autocomplete="name" placeholder="例)山田 太郎">
+          <p class="err" id="err-name" hidden></p>
+        </div>
+        <div class="field">
+          <label class="label" for="tel">電話番号 <span class="req">必須</span></label>
+          <input type="tel" id="tel" autocomplete="tel" inputmode="tel" placeholder="例)090-1234-5678">
+          <p class="err" id="err-tel" hidden></p>
+        </div>
+        <div class="field">
+          <label class="label" for="email">メールアドレス <span class="req">必須</span></label>
+          <input type="email" id="email" autocomplete="email" inputmode="email" placeholder="例)name@example.com">
+          <p class="hint">受付完了メールをお送りします。資料はメールでお送りすることがあります。</p>
+          <p class="err" id="err-email" hidden></p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="h-3">
+        <h2 id="h-3"><span class="num">3</span>ご希望の日時 <span class="opt">任意</span></h2>
+        <ul class="notes">
+          <li>ご連絡・ご内覧・ご訪問査定のご希望があればお選びください。担当者から日時を確定のご連絡をします。</li>
+          <li>火曜日・水曜日は定休日のため選べません。</li>
+        </ul>
+        <div class="slots">
+          <div class="slot field">
+            <span class="slot-label">第1希望</span>
+            <input type="date" id="date-1" aria-label="第1希望の日付">
+            <select id="time-1" aria-label="第1希望の時間帯"></select>
+            <p class="err" id="err-slot-1" hidden></p>
+          </div>
+          <div class="slot field">
+            <span class="slot-label">第2希望</span>
+            <input type="date" id="date-2" aria-label="第2希望の日付">
+            <select id="time-2" aria-label="第2希望の時間帯"></select>
+            <p class="err" id="err-slot-2" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="h-4">
+        <h2 id="h-4"><span class="num">4</span>ご質問・ご要望</h2>
+        <div class="field">
+          <label class="label" for="memo">ご自由にご記入ください <span class="opt">任意</span></label>
+          <textarea id="memo" placeholder="例)管理費の内訳を知りたい/今の部屋を売ってから買い替えたい"></textarea>
+        </div>
+        <details>
+          <summary>個人情報の取り扱いについて</summary>
+          <ul>
+            <li>ご入力いただいた情報は、お問い合わせへの回答・資料のお届け・ご連絡のためにのみ使用します。</li>
+            <li>法令に基づく場合を除き、ご本人の同意なく第三者に提供することはありません。</li>
+            <li>お問い合わせの内容を、同じマンションの他のお客様にお伝えすることはありません。</li>
+          </ul>
+        </details>
+        <div class="field">
+          <div class="check">
+            <input type="checkbox" id="consent">
+            <label for="consent">個人情報の取り扱いに同意します <span class="req">必須</span></label>
+          </div>
+          <p class="err" id="err-consent" hidden></p>
+        </div>
+      </section>
+
+      <p class="summary-err" id="summary-err" hidden role="alert">入力内容に確認が必要な項目があります。赤字の説明をご確認ください。</p>
+      <!-- 迷惑メール(ボット)対策:人には見えない欄。入力があれば受付しない -->
+      <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+        <label for="website">ウェブサイト</label>
+        <input type="text" id="website" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn primary">入力内容を確認する</button>
+      </div>
+    </form>
+
+    <section class="step confirm" id="confirm" hidden aria-labelledby="h-c">
+      <h2 id="h-c"><span class="num">✓</span>入力内容の確認</h2>
+      <dl id="confirm-list"></dl>
+      <p class="summary-err" id="send-err" hidden role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="back">入力画面に戻る</button>
+        <button type="button" class="btn primary" id="send">この内容で送信する</button>
+      </div>
+    </section>
+
+    <section class="step" id="done" hidden aria-labelledby="h-done" tabindex="-1">
+      <h2 id="h-done"><span class="num">✓</span>お問い合わせを受け付けました</h2>
+      <p>ありがとうございます。担当者より、お電話またはメールでご連絡いたします。</p>
+      <p class="hint" id="done-mail">ご入力のメールアドレスに受付完了メールをお送りしました。届かない場合は迷惑メールフォルダをご確認ください。</p>
+    </section>
+
+    <div class="contact">
+      <span class="hint">お電話でもお気軽にどうぞ</span>
+      <a class="tel" id="br-tel" href="tel:0661851252">06-6185-1252</a>
+      <span class="hint" id="br-free" hidden></span>
+      <span class="hint">営業時間 9:00〜18:00(火・水曜日定休)</span>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  いえプロ不動産(株式会社Gハウスいえプロ不動産)<span id="br-name"></span><br>
+  <span id="br-addr">〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階</span><br>
+  <span id="br-telfax">TEL 06-6185-1252 / FAX 06-6185-1253</span><br>
+  宅地建物取引業者免許番号 国土交通大臣(1)第11002号
+</footer>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var loadedAt = Date.now();
+  var CLOSED = [2, 3], WD = '日月火水木金土';
+  var TIMES = ['10:00〜12:00', '12:00〜15:00', '15:00〜18:00', '18:00以降', '時間帯の指定なし'];
+  var TEL = '06-6185-1252';
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // ===== チラシのQRから来たとき:URLの ?b=マンション名&r=部屋番号 を読み取る =====
+  var q = new URLSearchParams(location.search);
+  var bName = (q.get('b') || '').slice(0, 80), room = (q.get('r') || '').slice(0, 20);
+  var src = q.get('src') || (bName ? '棟内チラシ' : '');
+  // ===== 支店:東京支店のチラシ(?br=tokyo)なら、電話番号・住所を東京支店にする =====
+  var BR = {
+    osaka: { name: '', addr: '〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階', tel: '06-6185-1252', free: '', fax: '06-6185-1253' },
+    tokyo: { name: ' 東京支店', addr: '〒141-0022 東京都品川区東五反田1丁目10-8-2F', tel: '03-6409-6456', free: '0120-070-252', fax: '03-6409-6475' }
+  };
+  var br = (q.get('br') === 'tokyo' || /東京/.test(src)) ? BR.tokyo : BR.osaka;
+  TEL = br.tel;
+  $('#br-tel').textContent = br.tel; $('#br-tel').href = 'tel:' + br.tel.replace(/-/g, '');
+  if (br.free) { $('#br-free').innerHTML = 'フリーダイヤル <a href="tel:' + br.free.replace(/-/g, '') + '" style="color:inherit;font-weight:700">' + br.free + '</a>'; $('#br-free').hidden = false; }
+  $('#br-name').textContent = br.name; $('#br-addr').textContent = br.addr;
+  var nw = function (t) { return '<span style="white-space:nowrap">' + t + '</span>'; };   // 番号の途中で改行しない
+  $('#br-telfax').innerHTML = [nw('TEL ' + br.tel), br.free ? nw('フリーダイヤル ' + br.free) : '', nw('FAX ' + br.fax)].filter(Boolean).join(' / ');
+  if (bName) {
+    var t = bName + (room ? ' ' + (/号室$/.test(room) ? room : room + '号室') : '');
+    $('#target-name').textContent = t;
+    $('#target').hidden = false;
+    $('#prop').value = t;
+  }
+
+  // ===== 日付・時間帯 =====
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  var tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  var max = new Date(); max.setDate(max.getDate() + 90);
+  [1, 2].forEach(function (i) {
+    $('#date-' + i).min = iso(tmr); $('#date-' + i).max = iso(max);
+    $('#time-' + i).innerHTML = '<option value="">時間帯を選択</option>' + TIMES.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+    $('#date-' + i).addEventListener('change', function () { clearErr('slot-' + i); });
+    $('#time-' + i).addEventListener('change', function () { clearErr('slot-' + i); });
+  });
+  function parseDate(s) { if (!s) return null; var a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
+  function fmt(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; }
+
+  // ===== 入力チェック =====
+  function purposes() { return Array.prototype.map.call(document.querySelectorAll('input[name=purpose]:checked'), function (c) { return c.value; }); }
+  function setErr(id, msg) {
+    var e = $('#err-' + id); e.textContent = msg; e.hidden = !msg;
+    var f = e.closest('.field'); if (f) f.classList.toggle('invalid', !!msg);
+  }
+  function clearErr(id) { setErr(id, ''); }
+  ['name', 'tel', 'email'].forEach(function (id) { $('#' + id).addEventListener('input', function () { clearErr(id); }); });
+  document.querySelectorAll('input[name=purpose]').forEach(function (c) { c.addEventListener('change', function () { clearErr('purpose'); }); });
+  $('#consent').addEventListener('change', function () { clearErr('consent'); });
+  var ALL = ['purpose', 'name', 'tel', 'email', 'slot-1', 'slot-2', 'consent'];
+
+  function normTel(s) { return s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[-‐ー－−()（）\s]/g, ''); }
+
+  function validate() {
+    var first = null;
+    function bad(id, msg) { setErr(id, msg); if (!first) first = id; }
+    ALL.forEach(clearErr);
+    if (!purposes().length) bad('purpose', 'ご用件を1つ以上選んでください。');
+    if (!$('#name').value.trim()) bad('name', 'お名前を入力してください。');
+    var tel = normTel($('#tel').value);
+    if (!tel) bad('tel', '電話番号を入力してください。');
+    else if (!/^0\d{9,10}$/.test(tel)) bad('tel', '電話番号は0から始まる10〜11桁の数字で入力してください。');
+    var em = $('#email').value.trim();
+    if (!em) bad('email', 'メールアドレスを入力してください。');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) bad('email', 'メールアドレスの形式を確認してください(例:name@example.com)。');
+    var seen = [];
+    [1, 2].forEach(function (i) {
+      var d = parseDate($('#date-' + i).value), t = $('#time-' + i).value;
+      if (!d && !t) return;
+      if (!d) return bad('slot-' + i, '日付も選んでください。');
+      if (!t) return bad('slot-' + i, '時間帯も選んでください。');
+      if (CLOSED.indexOf(d.getDay()) >= 0) return bad('slot-' + i, '火曜日・水曜日は定休日です。別の日を選んでください。');
+      if (d < parseDate(iso(tmr))) return bad('slot-' + i, '明日以降の日付を選んでください。');
+      var k = d.getTime() + t; if (seen.indexOf(k) >= 0) return bad('slot-' + i, '第1希望と同じ日時です。');
+      seen.push(k);
+    });
+    if (!$('#consent').checked) bad('consent', '個人情報の取り扱いへの同意が必要です。');
+    return first;
+  }
+
+  function slotText(i) { var d = parseDate($('#date-' + i).value), t = $('#time-' + i).value; return d && t ? fmt(d) + ' ' + t : ''; }
+  function rows() {
+    var r = [['ご用件', purposes().join('、')]];
+    if ($('#prop').value.trim()) r.push(['対象物件', $('#prop').value.trim()]);
+    r.push(['お名前', $('#name').value.trim()], ['電話番号', $('#tel').value.trim()], ['メールアドレス', $('#email').value.trim()]);
+    if (slotText(1)) r.push(['第1希望', slotText(1)]);
+    if (slotText(2)) r.push(['第2希望', slotText(2)]);
+    if ($('#memo').value.trim()) r.push(['ご質問・ご要望', $('#memo').value.trim()]);
+    return r;
+  }
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var first = validate();
+    if (first) {
+      $('#summary-err').hidden = false;
+      var el = $('#err-' + first); (el.closest('.field') || el).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
+    $('#summary-err').hidden = true;
+    $('#confirm-list').innerHTML = rows().map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('');
+    $('#f').hidden = true; $('#confirm').hidden = false; $('#confirm').scrollIntoView({ block: 'start' });
+  });
+  $('#back').addEventListener('click', function () { $('#confirm').hidden = true; $('#f').hidden = false; $('#f').scrollIntoView({ block: 'start' }); });
+
+  // ===== 送信(Google Apps Script → スプレッドシート記録+通知メール+自動返信) =====
+  // ▼ gas/tonai-request.gs をデプロイしたときの「ウェブアプリのURL」をここに貼り付けます
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxnvUL2adSYZQtzS9t75yjiHLaZW5GDcUsJ86VJpau_ykYS8Ig-rG3x8ummHLe07Slt/exec';   // 「棟内チラシ 資料請求」スプレッドシートの Apps Script(gas/tonai-request.gs)
+
+  var sendBtn = $('#send'), sendText = sendBtn.textContent;
+  function sendErr(msg) { $('#send-err').textContent = msg; $('#send-err').hidden = !msg; }
+  sendBtn.addEventListener('click', function () {
+    if (!GAS_URL) { sendErr('ただいま準備中です。お手数ですが、お電話(' + TEL + ')でお問い合わせください。'); return; }
+    sendBtn.disabled = true; $('#back').disabled = true; sendBtn.textContent = '送信中…'; sendErr('');
+    var body = new URLSearchParams({
+      purpose: purposes().join('、'), prop: $('#prop').value.trim(), building: bName, room: room, src: src,
+      name: $('#name').value.trim(), tel: $('#tel').value.trim(), email: $('#email').value.trim(),
+      slot1: slotText(1), slot2: slotText(2), memo: $('#memo').value.trim(),
+      website: $('#website').value, elapsed: String(Date.now() - loadedAt)
+    });
+    fetch(GAS_URL, { method: 'POST', body: body })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data.ok) throw new Error(data.error || 'error');
+        $('#confirm').hidden = true; $('#done').hidden = false; $('#done').focus(); $('#done').scrollIntoView({ block: 'start' });
+      })
+      .catch(function () {
+        sendBtn.disabled = false; $('#back').disabled = false; sendBtn.textContent = sendText;
+        sendErr('送信できませんでした。時間をおいて再度お試しいただくか、お電話(' + TEL + ')でお問い合わせください。');
+      });
+  });
+})();
+</script>
+</body>
+</html>

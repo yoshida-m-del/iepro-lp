@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棟内チラシ作成</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --main:#2C5468; --accent:#C8641E;
+  --ink:#2B2F33; --sub:#5F6870; --pale:#F2F5F7;
+  --ui-bg:#E9ECEF; --ui-line:#D3D8DD; --ui-panel:#fff; --ui-warn:#FFF4BF; --ui-err:#B23A3A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Noto Sans JP",sans-serif;color:var(--ink);background:var(--ui-bg);font-size:13px}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:1px solid var(--ui-line);background:#fff;color:var(--ink);border-radius:6px;padding:6px 12px}
+button:hover{background:#F4F6F8}
+button.primary{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+button.primary:hover{filter:brightness(1.1)}
+button.small{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font-family:inherit;font-size:13px;border:1px solid var(--ui-line);border-radius:5px;padding:6px 8px;width:100%;color:var(--ink);background:#fff}
+textarea{resize:vertical;min-height:70px;line-height:1.5}
+input.missing,textarea.missing,select.missing{background:var(--ui-warn);border-color:#E0B800}
+label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-weight:500}
+.hint{font-size:12px;color:var(--sub);line-height:1.6}
+
+/* ===== App shell ===== */
+.appbar{height:52px;background:#fff;border-bottom:1px solid var(--ui-line);display:flex;align-items:center;gap:8px;padding:0 14px}
+.appbar h1{font-size:15px;margin:0 12px 0 0;font-weight:900;color:var(--main);white-space:nowrap}
+.appbar .name{font-size:12px;color:var(--sub);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;border:none}
+.chip.ok{background:#E3F1E8;color:#2E6B45}
+.chip.warn{background:#FFF0C2;color:#7A5B00}
+.chip.err{background:#F7DCDC;color:var(--ui-err)}
+.wrap{display:flex;height:calc(100% - 52px)}
+.panel{width:440px;flex-shrink:0;background:var(--ui-panel);border-right:1px solid var(--ui-line);display:flex;flex-direction:column}
+.tabs{display:flex;border-bottom:1px solid var(--ui-line);flex-shrink:0}
+.tabs button{flex:1;border:none;border-radius:0;padding:10px 2px;font-size:12px;color:var(--sub);background:#fff;border-bottom:3px solid transparent;position:relative}
+.tabs button.on{color:var(--main);font-weight:700;border-bottom-color:var(--main)}
+.tabs button .dot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#E0B800}
+.tabs button .dot.err{background:var(--ui-err)}
+.tabbody{flex:1;overflow:auto;padding:16px}
+.sec{display:none}
+.sec.on{display:block}
+.sec h2{font-size:14px;margin:0 0 10px;color:var(--main)}
+.sec h3{font-size:13px;margin:18px 0 8px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}
+.grid2 .full{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:center}
+.drop{border:2px dashed var(--ui-line);border-radius:8px;padding:22px 12px;text-align:center;color:var(--sub);cursor:pointer;background:#FAFBFC}
+.drop.over{border-color:var(--main);background:#EEF4F7}
+.drop strong{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.status{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--pale);font-size:12px;line-height:1.6;display:none}
+.status.show{display:block}
+.status.err{background:#F7DCDC;color:var(--ui-err)}
+.re-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--ui-line);border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px}
+.re-row.same{border-color:var(--main)}
+.re-row.on{background:#EEF4F7;border-color:var(--main)}
+.re-row button{flex:none}
+.re-tag{background:var(--main);color:#fff;border-radius:3px;padding:0 4px;font-size:11px}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--main);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pages{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pages img{height:70px;border:2px solid var(--ui-line);border-radius:4px;cursor:pointer}
+.pages img.on{border-color:var(--main)}
+.cropbox{position:relative;margin-top:10px;user-select:none;cursor:crosshair;border:1px solid var(--ui-line);display:none}
+.cropbox.show{display:block}
+.cropbox img{display:block;width:100%}
+.cropbox .rect{position:absolute;border:2px solid var(--accent);background:rgba(200,100,30,.12);pointer-events:none}
+.fpprev{margin-top:10px;display:flex;gap:10px;align-items:flex-start}
+.fpprev .box{width:120px;height:150px;background:var(--pale);border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.fpprev img{max-width:100%;max-height:100%}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.slotsel{border:2px solid var(--ui-line);border-radius:6px;padding:4px;text-align:center;cursor:pointer;font-size:12px;color:var(--sub)}
+.slotsel.on{border-color:var(--main);color:var(--main);font-weight:700}
+.slotsel .th{height:56px;background:var(--pale);border-radius:4px;margin-bottom:4px;background-size:cover;background-position:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumb{position:relative;height:84px;border-radius:6px;background-size:cover;background-position:center;cursor:pointer;border:2px solid transparent}
+.thumb:hover{border-color:var(--main)}
+.thumb .tag{position:absolute;left:4px;top:4px;background:var(--main);color:#fff;font-size:12px;border-radius:4px;padding:0 5px}
+.thumb .del{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;padding:0 6px;font-size:12px}
+.opt{border:1px solid var(--ui-line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.opt:hover{border-color:var(--main);background:#F5F9FB}
+.opt .s{font-size:12px;color:var(--main);font-weight:700}
+.opt .m{font-size:15px;font-weight:900;margin-top:2px}
+.opt .k{font-size:12px;color:var(--sub);margin-top:4px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{padding:8px 10px;border-radius:6px;margin-bottom:6px;line-height:1.55;font-size:12.5px;display:flex;gap:8px;align-items:flex-start}
+.checks li .ic{font-weight:900;flex-shrink:0;width:16px;text-align:center}
+.checks li.err{background:#F7DCDC;color:#7D2020}
+.checks li.warn{background:#FFF4CC;color:#5E4600}
+.checks li.info{background:#E8F0F4;color:#244556}
+.checks li.ok{background:#E3F1E8;color:#2E6B45}
+.checks li button{margin-left:auto;flex-shrink:0}
+.swatches{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:6px;cursor:pointer;border:3px solid #fff;box-shadow:0 0 0 1px var(--ui-line)}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.swatches input[type=color]{width:40px;height:32px;padding:2px}
+
+.stage{flex:1;overflow:auto;position:relative;display:flex;flex-direction:column}
+.stagebar{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:12px;color:var(--sub);flex-shrink:0}
+.stagebar select{width:auto;padding:3px 6px}
+.notice{margin:0 16px 8px;padding:7px 12px;border-radius:6px;font-size:12px;display:none}
+.notice.show{display:block}
+.notice.info{background:#E8F0F4;color:#244556}
+.notice.err{background:#F7DCDC;color:#7D2020}
+.viewport{flex:1;padding:4px 16px 40px;display:flex;justify-content:center}
+.scaler{transform-origin:top left;flex-shrink:0}
+.shadow{box-shadow:0 2px 14px rgba(0,0,0,.18)}
+
+.modal{position:fixed;inset:0;background:rgba(20,28,34,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.modal .card{background:#fff;border-radius:10px;width:620px;max-height:88vh;overflow:auto;padding:20px 22px}
+.modal h2{margin:0 0 14px;font-size:16px;color:var(--main)}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.list{width:100%;border-collapse:collapse}
+.list td,.list th{border-bottom:1px solid var(--ui-line);padding:8px 6px;text-align:left;font-size:12.5px;vertical-align:middle}
+.list th{color:var(--sub);font-weight:500}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2B2F33;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:80vw}
+.toast.show{opacity:1}
+
+/* ===== Flyer (design spec) ===== */
+.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:"Noto Sans JP",sans-serif;color:var(--ink);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page *{box-sizing:border-box}
+.inner{position:absolute;left:40px;right:40px;top:40px;bottom:36px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.blk{flex-shrink:0}
+.page [contenteditable]{outline:none;border-radius:2px;cursor:text}
+.page [contenteditable]:hover{box-shadow:0 0 0 1px rgba(44,84,104,.35)}
+.page [contenteditable]:focus{box-shadow:0 0 0 2px rgba(200,100,30,.6)}
+.page [data-goto]{cursor:pointer}
+.page .ph{color:var(--sub)}
+/* デザイン:棟内チラシ.pdf(2026-12 ご指定)に合わせたレイアウト */
+.inner{top:26px;left:30px;right:26px;bottom:166px;gap:14px}
+/* 1 header:左に斜めの緑リボン、右に2行の見出し */
+.hd{height:128px;position:relative}
+.ribbon{position:absolute;left:-46px;top:6px;width:318px;height:64px;background:var(--main);transform:rotate(-6deg);transform-origin:left center;
+  clip-path:polygon(0 0,100% 0,93% 100%,0 100%);display:flex;align-items:center;padding:0 34px 0 58px;cursor:pointer}
+.ribbon span{color:#fff;font-size:27px;font-weight:700;white-space:nowrap;overflow:hidden;display:block;width:100%;letter-spacing:.04em}
+.ttl{position:absolute;left:252px;right:0;top:0}
+.ttl .t1{height:70px;line-height:70px;white-space:nowrap;overflow:hidden}
+.ttl .t1 .g{font-size:58px;font-weight:900;color:var(--main);letter-spacing:.06em}
+.ttl .t1 .tail{font-size:40px;font-weight:900;color:#333;margin-left:2px}
+.ttl .t2{height:52px;line-height:52px;font-size:42px;font-weight:900;color:#333;white-space:nowrap;overflow:hidden;letter-spacing:.06em}
+/* 2 間取り図+写真5枚 */
+.photos{display:flex;gap:16px;height:440px}
+.fp{width:212px;flex-shrink:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.fp-img{width:100%;height:100%;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;cursor:pointer}
+.fp-img img{max-width:100%;max-height:100%;display:block}
+.fp-img .empty{width:100%;height:100%;background:var(--pale);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+.slot{overflow:hidden;background:var(--pale);position:relative;flex-shrink:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+.slot.dragover{box-shadow:0 0 0 3px var(--accent) inset}
+.mid{width:292px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.mid .slot:first-child{flex:1.06}
+.mid .slot{flex:1}
+.rcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.rcol .slot{flex:1}
+/* 3 価格+リフォーム内容 */
+.pr{height:152px;display:flex;gap:18px}
+.pl{width:306px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.price{color:#111;font-weight:900;white-space:nowrap;line-height:1;height:84px;display:flex;align-items:center;overflow:hidden}
+.price{font-size:78px}
+.price .num{font-size:1em;letter-spacing:-.01em}
+.price .unit{font-size:.9em}
+.pl2{display:flex;align-items:center;gap:12px;margin-top:8px;height:32px;white-space:nowrap;overflow:hidden}
+.pill{background:#C8D1DA;border-radius:16px;padding:0 16px;height:30px;line-height:30px;font-size:15px;font-weight:700;color:#333;flex-shrink:0}
+.spc{font-size:17px;font-weight:700;color:#222;white-space:nowrap;overflow:hidden}
+.pay{font-size:22px;font-weight:900;color:#222;white-space:nowrap;margin-top:4px;height:30px;line-height:30px}
+.pay b{font-size:26px}
+.renobox{flex:1;min-width:0;background:var(--main);border-radius:12px;padding:14px 14px 14px 18px;color:#fff;overflow:hidden;display:flex;flex-direction:column}
+.reno-h{font-size:20px;font-weight:700;line-height:28px;flex-shrink:0}
+.renobox ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr;row-gap:2px;column-gap:8px}
+.renobox ul.two{grid-template-columns:1fr 1fr}
+.renobox li{font-size:17px;line-height:25px;height:25px;white-space:nowrap;overflow:hidden;display:flex;gap:1px}
+.renobox li .tx{overflow:hidden;text-overflow:ellipsis}
+.renobox .ph{color:rgba(255,255,255,.7)}
+/* 4 マンション棟内成約事例 */
+.sy{height:118px;border:3px solid #111;border-radius:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 40px;overflow:hidden}
+.sy-h{font-size:29px;font-weight:700;color:#111;line-height:40px;letter-spacing:.06em;cursor:pointer}
+.sy-l{display:flex;align-items:baseline;gap:14px;white-space:nowrap;margin-top:4px;max-width:100%;overflow:hidden}
+.sy-l .sp{font-size:25px;font-weight:700;color:#111}
+.sy-l .nt{font-size:13px;font-weight:700;color:#333}
+.sy-l .p{font-size:36px;font-weight:900;color:#111}
+.sy-l .p small{font-size:30px}
+/* 必須の表示事項(小さく) */
+.notes{margin-top:auto;font-size:10.5px;color:#555;line-height:15px;flex-shrink:0}
+.notes p{margin:0}
+/* 5 footer:グレーの帯 */
+.ft{position:absolute;left:0;right:0;bottom:0;height:152px;background:#C8D1DA;padding:14px 26px 14px 30px;display:flex;align-items:center;gap:16px}
+.ft-l{flex:1;min-width:0;color:#fff}
+.ft-s{font-size:11.5px;font-weight:700;line-height:17px;white-space:nowrap;overflow:hidden}
+.ft-co{font-size:21px;font-weight:900;line-height:30px;letter-spacing:.06em;white-space:nowrap;overflow:hidden}
+.ft-ad{font-size:11.5px;font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden}
+.ft-tel{display:flex;align-items:baseline;gap:10px;margin-top:4px;white-space:nowrap}
+.ft-tel .no{font-size:34px;font-weight:900;color:#1D4F8F;line-height:40px;letter-spacing:.02em}
+.ft-tel .sub{font-size:11.5px;font-weight:700;color:#fff;line-height:15px;display:flex;flex-direction:column}
+.ft-logo{width:160px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.ft-logo img{max-width:160px;max-height:86px;display:block}
+.ft-logo .nm{font-size:18px;font-weight:900;color:#5C7184}
+.ft-r{flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.qr{width:96px;height:96px;background:#fff;padding:5px;display:flex;align-items:center;justify-content:center}
+.qr img{width:86px;height:86px;image-rendering:pixelated;display:block}
+/* ===== 飾り(Canva風:斜めの見出し・旗のリボン・マーカー・斜めの帯) ===== */
+.inner{bottom:180px}
+.ribbon{background:none;clip-path:none;left:-28px;top:2px;width:316px;height:76px;transform:rotate(-7deg);padding:0 44px 0 50px}
+.ribbon svg{position:absolute;inset:0;width:100%;height:100%;color:var(--main);overflow:visible}
+.ribbon span{position:relative;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ttl{left:262px;top:24px;transform:rotate(-3deg);transform-origin:left bottom}
+.hd{height:142px}
+.ttl .t1 .g{text-shadow:3px 3px 0 color-mix(in srgb, var(--main) 22%, transparent)}
+.ttl .t2{text-shadow:2px 2px 0 rgba(0,0,0,.08)}
+.slot,.fp-img .empty{border-radius:8px}
+.price .num{background:linear-gradient(transparent 66%, color-mix(in srgb, var(--main) 26%, transparent) 66%, color-mix(in srgb, var(--main) 26%, transparent) 94%, transparent 94%)}
+.renobox{position:relative;overflow:visible;margin-top:12px;padding-top:24px;border-radius:14px;
+  background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 10px, transparent 10px 20px)}
+.reno-h{position:absolute;top:-15px;left:14px;background:#fff;color:var(--main);border:2px solid var(--main);border-radius:20px;padding:0 16px;
+  font-size:18px;line-height:28px;transform:rotate(-4deg);box-shadow:2px 2px 0 rgba(0,0,0,.12)}
+.sy{position:relative}
+.sy-h::before{content:'＼';color:var(--main);margin-right:8px;font-weight:900}
+.sy-h::after{content:'／';color:var(--main);margin-left:8px;font-weight:900}
+/* 下の帯:メインカラーを濃くした緑+白い文字。上に明るい緑の斜めの線 */
+.ft{clip-path:polygon(0 22px,100% 0,100% 100%,0 100%);height:162px;padding-top:30px;
+  background:linear-gradient(100deg, color-mix(in srgb, var(--main) 88%, #000) 0%, color-mix(in srgb, var(--main) 72%, #000) 100%)}
+.ft::after{content:'';position:absolute;right:-40px;top:0;bottom:0;width:300px;pointer-events:none;
+  background:repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 12px, transparent 12px 24px);
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 45%);mask-image:linear-gradient(90deg, transparent, #000 45%)}
+.ft > *{position:relative;z-index:1}
+.ft-deco{position:absolute;left:0;right:0;bottom:0;height:174px;background:color-mix(in srgb, var(--main) 55%, #fff);clip-path:polygon(0 22px,100% 0,100% 7px,0 29px);pointer-events:none}
+.ft-tel .no{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ft-tel .no .tl{display:inline-block;font-size:.62em;background:#fff;color:var(--main);border-radius:4px;padding:0 6px;margin-right:6px;vertical-align:.25em;text-shadow:none;line-height:1.4}
+.ft-s{color:color-mix(in srgb, var(--main) 25%, #fff)}
+.ft-ad,.ft-tel .sub{color:rgba(255,255,255,.88)}
+.ft-logo .nm{color:#fff}
+.qr{border-radius:6px}
+.pill{background:color-mix(in srgb, var(--main) 16%, #fff);color:color-mix(in srgb, var(--main) 70%, #000)}
+/* インパクト強化:見出し・価格・写真を大きく、細かい注記は小さくまとめる */
+.inner{gap:12px;bottom:166px}
+.hd{height:150px}
+.ribbon{width:330px;height:80px}
+.ribbon span{font-size:29px}
+.ttl{left:256px;top:22px}
+.ttl .t1 .g{letter-spacing:.02em}
+.ttl .t2{letter-spacing:.03em}
+.ttl .t1{height:76px;line-height:76px}
+.ttl .t1 .g{font-size:64px}
+.ttl .t1 .tail{font-size:44px}
+.ttl .t2{height:56px;line-height:56px;font-size:46px}
+.pr{height:160px;gap:16px}
+.pl{width:362px}
+.price{font-size:96px;height:98px;letter-spacing:-.03em}
+.price .unit{font-size:.62em;margin-left:2px}
+.pl2{margin-top:6px}
+.pill{font-size:17px;height:32px;line-height:32px;border-radius:16px}
+.spc{font-size:19px}
+.pay{font-size:22px;margin-top:2px}
+.reno-h{font-size:19px}
+.renobox{padding:24px 14px 10px 16px}
+.renobox li{font-size:17px;line-height:26px;height:26px}
+.sy{height:106px}
+.sy-h{font-size:28px;line-height:36px}
+.sy-l .sp{font-size:26px}
+.sy-l .p{font-size:44px;color:var(--main)}
+.sy-l .p small{font-size:30px}
+.notes{font-size:9.5px;line-height:13px;color:#666}
+.ft{height:150px;padding-top:28px}
+.ft-deco{height:162px}
+/* 差し色(オレンジ):緑一色にならないよう、目を引く場所にだけ使う */
+.price .num{background:linear-gradient(transparent 64%, color-mix(in srgb, var(--accent) 38%, transparent) 64%, color-mix(in srgb, var(--accent) 38%, transparent) 94%, transparent 94%)}
+.pay b{color:var(--accent);font-size:28px}
+.ttl .t1 .g{background:linear-gradient(transparent 80%, color-mix(in srgb, var(--accent) 45%, transparent) 80%, color-mix(in srgb, var(--accent) 45%, transparent) 94%, transparent 94%)}
+.reno-h{background:var(--accent);border-color:#fff;color:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+.renobox li > span:first-child{color:color-mix(in srgb, var(--accent) 55%, #fff);font-weight:900}
+.sy{border-color:var(--main)}
+.sy-h::before,.sy-h::after{color:var(--accent)}
+.sy-l .p{color:var(--accent)}
+.ft-deco{background:var(--accent)}
+.ft-tel .no .tl{background:var(--accent);color:#fff}
+/* 見出しを主役に:リボンを左上に小さく、見出しは横幅いっぱい・価格より大きな文字 */
+.hd{height:212px}
+.ribbon{width:290px;height:60px;top:8px;left:-28px;padding:0 40px 0 46px;transform:rotate(-5deg)}
+.ribbon span{font-size:24px}
+.ttl{left:0;right:0;top:60px}
+.hd{height:216px}
+.ttl .t1{height:88px;line-height:88px}
+.ttl .t1 .g{font-size:82px;letter-spacing:0}
+.ttl .t2{height:70px;line-height:70px;font-size:64px;letter-spacing:0}
+/* 背景:真っ白にせず、うすい緑の地+見出しの後ろに斜めの帯+右上にドット */
+.page{background:color-mix(in srgb, var(--main) 6%, #fff)}
+.page::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:color-mix(in srgb, var(--main) 15%, #fff);
+  clip-path:polygon(0 0,100% 0,100% 200px,0 300px)}
+.page::after{content:'';position:absolute;right:18px;top:16px;width:190px;height:110px;z-index:0;pointer-events:none;
+  background-image:radial-gradient(color-mix(in srgb, var(--main) 35%, transparent) 2.2px, transparent 2.6px);background-size:14px 14px;
+  -webkit-mask-image:linear-gradient(225deg, #000 20%, transparent 85%);mask-image:linear-gradient(225deg, #000 20%, transparent 85%)}
+.inner,.ft-deco,.ft{z-index:1}
+.sy{background:#fff}
+.fp-img{background:#fff;border-radius:8px;padding:8px;align-items:center}
+/* 成約事例:2行の間のすき間を詰め、上下の余白をそろえる */
+.sy{height:100px;justify-content:center;gap:6px}
+.sy-h{line-height:1.15}
+.sy-l{margin-top:0;line-height:1;align-items:baseline}
+.sy-l .sp,.sy-l .p,.sy-l .nt{line-height:1}
+/* 価格の上のマンション名 */
+.mname{font-size:24px;font-weight:900;color:var(--main);line-height:30px;height:30px;white-space:nowrap;overflow:hidden;flex-shrink:0;letter-spacing:.02em}
+.pr{height:170px}
+/* 写真なし版:左に大きな間取り図、右に価格と物件の詳しい情報 */
+.simple{display:flex;gap:18px;height:600px}
+.simple .fp{width:380px;height:100%}
+.s-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.s-pr{position:relative;background:#fff;border-radius:14px;padding:26px 16px 12px;border:3px solid var(--main);flex-shrink:0}
+.s-pr .price{height:78px}
+.s-tag{position:absolute;top:-15px;left:14px;background:var(--accent);color:#fff;font-size:17px;font-weight:700;line-height:28px;padding:0 16px;border-radius:20px;
+  transform:rotate(-4deg);box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+.spec{flex:1;min-height:0;background:#fff;border-radius:14px;padding:8px 16px;display:flex;flex-direction:column;overflow:hidden}
+.sp-row{flex:1;display:flex;align-items:center;gap:10px;border-bottom:1.5px dashed color-mix(in srgb, var(--main) 30%, #fff);min-height:0}
+.sp-row:last-child{border-bottom:none}
+.sp-row .k{flex-shrink:0;width:92px;text-align:center;background:color-mix(in srgb, var(--main) 14%, #fff);color:color-mix(in srgb, var(--main) 75%, #000);
+  font-size:14px;font-weight:700;line-height:26px;border-radius:13px}
+.sp-row .vv{flex:1;min-width:0;font-size:19px;font-weight:700;color:#222;white-space:nowrap;overflow:hidden}
+.pr{height:142px}
+.price{font-size:72px;height:76px}
+.qr .empty{width:86px;height:86px;border:1px dashed var(--sub);color:var(--sub);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
+
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff;height:auto}
+  body > *:not(#printArea){display:none !important}
+  #printArea{display:block !important}
+  #printArea .page{width:210mm;height:296.8mm}
+  #printArea .page [contenteditable]{box-shadow:none !important}
+}
+#printArea{display:none}
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <h1>棟内チラシ作成</h1>
+  <span class="name" id="flyerName"></span>
+  <span class="sp"></span>
+  <button class="chip ok" id="checkChip" title="チェック結果を表示">チェック OK</button>
+  <button id="btnNew">新規</button>
+  <button id="btnList">保存一覧</button>
+  <button id="btnDup">複製</button>
+  <button id="btnSettings">会社設定</button>
+  <button id="btnPrint">印刷</button>
+  <button class="primary" id="btnPdf">PDF保存</button>
+</div>
+
+<div class="wrap">
+  <aside class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="t1" class="on">①図面</button>
+      <button data-tab="t2">②物件</button>
+      <button data-tab="t3">③写真</button>
+      <button data-tab="t4">④事例・支払</button>
+      <button data-tab="t5">⑤コピー</button>
+      <button data-tab="t6">⑥チェック</button>
+    </nav>
+    <div class="tabbody">
+
+      <!-- ① 図面 -->
+      <section class="sec on" id="t1">
+        <h2>物件フォルダからまとめて作る</h2>
+        <div class="drop" id="dropFolder" style="border-color:var(--main);background:#EEF4F7"><strong>物件フォルダをドロップ</strong>Googleドライブ(G:)の物件フォルダごと(クリックで選択)<br>販売図面・間取り・写真を自動で振り分けます</div>
+        <input type="file" id="fileFolder" webkitdirectory multiple hidden>
+        <h2 style="margin-top:18px">販売図面だけ読み取る</h2>
+        <div class="drop" id="dropZu"><strong>販売図面をドロップ</strong>PDF / JPG / PNG(クリックで選択)</div>
+        <input type="file" id="fileZu" accept="application/pdf,image/*" hidden>
+        <div class="status" id="zuStatus"></div>
+        <div class="pages" id="zuPages"></div>
+        <h3>間取り図</h3>
+        <p class="hint">AIが図面から間取り図の範囲を切り出します。ずれている場合は、下の図面上をドラッグして範囲を選び直すか、画像を直接アップロードしてください。</p>
+        <div class="cropbox" id="cropBox"><img id="cropImg" alt=""><div class="rect" id="cropRect" hidden></div></div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnCropApply" disabled>選んだ範囲を間取り図にする</button>
+          <button id="btnFpUpload">画像をアップロード</button>
+          <input type="file" id="fileFp" accept="image/*" hidden>
+        </div>
+        <div class="fpprev"><div class="box" id="fpPrev"><span class="hint">未設定</span></div>
+          <div class="hint">チラシの間取り図枠(幅196px)に縦横比を保ったまま収めます。</div></div>
+        <h3>AI読み取りについて</h3>
+        <p class="hint">読み取りにはClaude API を使います。「会社設定」でAPIキーを登録してください。読み取れなかった項目は空欄のまま残し、②物件タブで黄色く表示します。</p>
+      </section>
+
+      <!-- ② 物件 -->
+      <section class="sec" id="t2">
+        <h2>チラシに載せる店舗</h2>
+        <div class="row" id="branchSel" style="gap:16px;margin-bottom:6px">
+          <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="branch" value="osaka" style="width:auto"> 大阪支店</label>
+          <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="branch" value="tokyo" style="width:auto"> 東京支店</label>
+        </div>
+        <p class="hint" style="margin-bottom:14px">チラシ下の住所・電話番号・FAXが切り替わります(各支店の住所・電話は「会社設定」で登録)。</p>
+        <h2>物件情報</h2>
+        <p class="hint" style="margin-top:-4px">黄色の欄は未入力です。チラシには <b>[○○.○○]㎡</b> のような仮表示が入ります。</p>
+        <div class="grid2" id="propFields"></div>
+        <h3>リノベーション内容(1行1項目・最大6項目を表示)</h3>
+        <textarea data-bind="reno" data-type="lines" rows="6" placeholder="例)システムキッチン新規交換"></textarea>
+        <label class="f" style="margin-top:8px">小見出し</label>
+        <input data-bind="renoTitle" placeholder="リフォーム内容">
+        <h3>取引・広告</h3>
+        <div class="grid2">
+          <div><label class="f">取引態様</label>
+            <select data-bind="torihiki"><option value="">選択してください</option><option>売主</option><option>媒介</option><option>代理</option></select></div>
+          <div><label class="f">広告有効期限</label><input type="date" data-bind="expiry"></div>
+        </div>
+        <div class="row" style="margin-top:14px"><button id="btnSample" class="small">サンプル値を入れる(動作確認用)</button></div>
+      </section>
+
+      <!-- ③ 写真 -->
+      <section class="sec" id="t3">
+        <h2>物件写真</h2>
+        <div class="drop" id="dropPh"><strong>写真をドロップ</strong>複数まとめて追加できます(クリックで選択)</div>
+        <input type="file" id="filePh" accept="image/*" multiple hidden>
+        <h3>配置する枠を選んでから、写真をクリック</h3>
+        <div class="slots" id="slotSel"></div>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="hint" style="margin-top:10px">プレビュー上で写真をドラッグすると枠どうしを入れ替えられます。プレビューの枠に写真ファイルを直接ドロップしても差し替えできます。</p>
+      </section>
+
+      <!-- ④ 成約事例・支払 -->
+      <section class="sec" id="t4">
+        <h2>マンション内成約事例</h2>
+        <div class="drop" id="dropRe"><strong>レインズの成約事例PDFをドロップ</strong>ご自身でレインズから保存したPDF・画面の画像(クリックで選択)</div>
+        <input type="file" id="fileRe" accept="application/pdf,image/*" hidden>
+        <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">レインズの画面の文字をコピーして貼り付ける</summary>
+          <textarea id="reText" rows="4" placeholder="レインズの検索結果の表を選択してコピーし、ここに貼り付け" style="margin-top:6px"></textarea>
+          <button id="btnReText" class="small" style="margin-top:6px">貼り付けた文字から読み込む</button>
+        </details>
+        <div class="status" id="reStatus"></div>
+        <div id="reList"></div>
+        <p class="hint" style="margin:8px 0 12px">レインズへのログインと検索はご自身で行ってください(このアプリはレインズに接続しません)。成約価格をチラシに載せてよいかは、レインズの利用規程を確認してください。</p>
+        <div class="grid2">
+          <div><label class="f">間取り</label><input data-bind="seiyaku.layout" placeholder="4LDK"></div>
+          <div><label class="f">専有面積(㎡)</label><input data-bind="seiyaku.area" data-type="num" placeholder="104.24"></div>
+          <div><label class="f">所在階</label><input data-bind="seiyaku.floor" data-type="num" placeholder="3"></div>
+          <div><label class="f">成約価格(万円)</label><input data-bind="seiyaku.price" data-type="num" placeholder="5480"></div>
+          <div class="full"><label class="f">補足(例:リフォームなし。空欄なら表示しません)</label><input data-bind="seiyaku.note" placeholder="リフォームなし"></div>
+        </div>
+        <h3>月々のお支払い例</h3>
+        <label class="row" style="gap:6px;cursor:pointer;margin-bottom:10px"><input type="checkbox" data-bind="pay.show" data-type="bool" style="width:auto"> チラシに表示する</label>
+        <div class="grid2" id="payFields">
+          <div><label class="f">借入額(万円)*</label><input data-bind="pay.loan" data-type="num"></div>
+          <div><label class="f">頭金(万円)*</label><input data-bind="pay.down" data-type="num"></div>
+          <div><label class="f">金利(年%)*</label><input data-bind="pay.rate" data-type="num"></div>
+          <div><label class="f">金利タイプ</label><select data-bind="pay.rateType"><option>変動金利</option><option>固定金利</option></select></div>
+          <div><label class="f">返済期間(年)*</label><input data-bind="pay.years" data-type="num"></div>
+          <div><label class="f">月々の金額(万円)*</label><input data-bind="pay.monthly" data-type="num"></div>
+          <div class="full row"><button id="btnCalc" class="small">借入条件から月々の金額を計算(元利均等・ボーナスなし)</button></div>
+        </div>
+        <p class="hint">表示する場合は*の項目が必須です。条件の注記はチラシ下部に自動で入ります。</p>
+      </section>
+
+      <!-- ⑤ コピー -->
+      <section class="sec" id="t5">
+        <h2>キャッチコピー</h2>
+        <div class="grid2">
+          <div class="full"><label class="f">左上の緑のリボン(空欄なら「棟内の皆さまへ」)</label><input data-bind="copy.label" placeholder="棟内の皆さまへ"></div>
+          <div><label class="f">見出し1行目(緑の大きな文字)</label><input data-bind="copy.sub" placeholder="リフォーム済み"></div>
+          <div><label class="f">1行目の後ろの小さな文字</label><input data-bind="copy.subTail" placeholder="の"></div>
+          <div class="full"><label class="f">見出し2行目</label><input data-bind="copy.main" placeholder="物件に住み替えませんか？"></div>
+        </div>
+        <h3>コピー案(クリックで反映)</h3>
+        <div class="row"><button id="btnGenCopy" class="small">物件情報から3案を作る</button><button id="btnGenCopyAI" class="small">AIで3案を作る</button></div>
+        <div id="copyOpts" style="margin-top:10px"></div>
+      </section>
+
+      <!-- ⑥ チェック -->
+      <section class="sec" id="t6">
+        <h2>表示ルール・レイアウトのチェック</h2>
+        <ul class="checks" id="checkList"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="stagebar"><b style="color:var(--main)">チラシの種類</b>
+      <select id="styleSel" data-bind="style"><option value="photo">写真・リフォームあり</option><option value="simple">写真なし(リフォームなし)</option></select>
+      <span style="flex:1"></span>表示倍率
+      <select id="zoom"><option value="fit">画面に合わせる</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+    </div>
+    <div class="notice" id="layoutNotice"></div>
+    <div class="viewport" id="viewport"><div id="scalerBox"><div class="scaler" id="scaler"><div class="shadow" id="pageHost"></div></div></div></div>
+  </main>
+</div>
+
+<div id="printArea"></div>
+
+<!-- Settings modal -->
+<div class="modal" id="mSettings"><div class="card">
+  <h2>会社設定(一度登録すれば毎回自動で入ります)</h2>
+  <div class="grid2">
+    <div><label class="f">会社名</label><input data-set="company"></div>
+    <div><label class="f">会社名のあとのかっこ書き</label><input data-set="corp" placeholder="株式会社Gハウス"></div>
+    <div class="full"><label class="f">大阪支店 住所</label><input data-set="address"></div>
+    <div><label class="f">大阪支店 電話番号</label><input data-set="tel" placeholder="06-0000-0000"></div>
+    <div><label class="f">大阪支店 FAX番号</label><input data-set="fax" placeholder="06-0000-0000"></div>
+    <div class="full"><label class="f">東京支店 住所</label><input data-set="tk_address" placeholder="〒000-0000 東京都…"></div>
+    <div><label class="f">東京支店 電話番号</label><input data-set="tk_tel" placeholder="03-0000-0000"></div>
+    <div><label class="f">東京支店 FAX番号</label><input data-set="tk_fax" placeholder="03-0000-0000"></div>
+    <div><label class="f">東京支店 フリーダイヤル</label><input data-set="tk_tel2" placeholder="0120-000-000"></div>
+    <div class="full"><label class="f">宅地建物取引業者免許番号</label><input data-set="license" placeholder="国土交通大臣(1)第00000号"></div>
+    <div class="full"><label class="f">資料請求フォームのURL(QRコードを自動生成。マンション名・部屋番号を自動で付けます)</label><input data-set="qrUrl" placeholder="https://"></div>
+    <div class="full"><label class="f">ロゴ画像</label>
+      <div class="row"><div id="logoPrev" style="width:200px;height:40px;background:var(--main);border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px"></div>
+      <button class="small" id="btnLogo">画像を選択</button><button class="small" id="btnLogoStd">標準のロゴに戻す</button><button class="small" id="btnLogoDel">ロゴなし</button><input type="file" id="fileLogo" accept="image/*" hidden></div></div>
+    <div class="full"><label class="f">メインカラー</label><div class="swatches" id="swMain"></div></div>
+    <div class="full"><label class="f">アクセントカラー(販売価格のみに使用)</label><div class="swatches" id="swAccent"></div></div>
+  </div>
+  <h3 style="font-size:13px;margin:18px 0 8px">AI(Claude API)</h3>
+  <div class="grid2">
+    <div class="full"><label class="f">APIキー(このブラウザ内にのみ保存されます)</label><input data-set="apiKey" type="password" placeholder="sk-ant-..."></div>
+    <div class="full"><label class="f">モデル</label><select data-set="model">
+      <option value="claude-opus-5-5">Claude Opus 5.5(高精度・標準)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5(速い・低コスト)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5(最安・簡易)</option></select></div>
+  </div>
+  <p class="hint">APIキーはブラウザから直接 Anthropic に送信されます。共用パソコンでは使用後に削除してください。</p>
+  <div class="foot"><button class="primary" data-close>閉じる</button></div>
+</div></div>
+
+<!-- List modal -->
+<div class="modal" id="mList"><div class="card" style="width:760px">
+  <h2>保存したチラシ</h2>
+  <table class="list"><thead><tr><th>マンション / 部屋</th><th>価格</th><th>更新日時</th><th></th></tr></thead><tbody id="listBody"></tbody></table>
+  <p class="hint">「同じマンションで新規」は、マンション名・築年月・総戸数・成約事例・コピー・取引条件を引き継ぎ、部屋の情報と写真を空にして新しいチラシを作ります。</p>
+  <div class="foot"><button data-close>閉じる</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isBlank = v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+const clone = o => JSON.parse(JSON.stringify(o));
+function getPath(o, p){ return p.split('.').reduce((a, k) => a == null ? undefined : a[k], o); }
+function setPath(o, p, v){ const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null) a[k] = {}; a = a[k]; }); a[ks[ks.length-1]] = v; }
+function parseNum(s){
+  if (typeof s === 'number') return s;
+  s = String(s ?? '').trim().replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，円¥万㎡帖階戸%年\s]/g, '');
+  if (s.includes('億')){ const [a, b] = s.split('億'); return (parseFloat(a)||0) * 10000 + (parseFloat(b)||0); }
+  if (s === '') return null;
+  const n = parseFloat(s); return isNaN(n) ? null : n;
+}
+const fmt = (n, d = 0) => Number(n).toLocaleString('ja-JP', {minimumFractionDigits:d, maximumFractionDigits:d});
+function fmtMan(p){ p = Math.round(p); if (p >= 10000){ const o = Math.floor(p/10000), r = p % 10000; return o + '億' + (r ? fmt(r) : ''); } return fmt(p); }
+function toast(msg, ms = 2600){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+function endOfMonth(d = new Date()){ const e = new Date(d.getFullYear(), d.getMonth()+1, 0); return `${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,'0')}-${String(e.getDate()).padStart(2,'0')}`; }
+function jpDate(s){ if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${y}年${m}月${d}日`; }
+function readFile(file, as = 'dataURL'){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; as === 'dataURL' ? r.readAsDataURL(file) : r.readAsArrayBuffer(file); }); }
+function loadImg(src){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+async function shrinkImage(src, max = 1800, type = 'image/jpeg', q = 0.86){
+  const img = await loadImg(src); const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+  const x = c.getContext('2d'); if (type === 'image/jpeg'){ x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); }
+  x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(type, q);
+}
+// cache object URLs for data URLs so re-renders do not re-decode huge strings
+const urlCache = new Map();
+function imgURL(data){ if (!data) return ''; if (urlCache.has(data)) return urlCache.get(data);
+  const [h, b] = data.split(','); const mime = h.match(/data:(.*?);/)[1]; const bin = atob(b); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const u = URL.createObjectURL(new Blob([u8], {type:mime})); urlCache.set(data, u); return u; }
+
+/* ================= storage ================= */
+const DB = {
+  db: null,
+  open(){ if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => { const r = indexedDB.open('tonai-flyer', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('flyers', {keyPath:'id'});
+      r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); }); },
+  async tx(mode, fn){ const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('flyers', mode); const req = fn(t.objectStore('flyers')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); },
+  put(o){ return this.tx('readwrite', s => s.put(o)); }, get(id){ return this.tx('readonly', s => s.get(id)); },
+  all(){ return this.tx('readonly', s => s.getAll()); }, del(id){ return this.tx('readwrite', s => s.delete(id)); }
+};
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('設定を保存できませんでした(容量不足の可能性)'); } } };
+
+/* ================= state ================= */
+const MAIN_COLORS = ['#2A8B56','#2C5468','#3D6B5C','#4A4F6E'];
+const ACCENT_COLORS = ['#F08300','#E8B400','#E0483C','#C8641E'];
+// 標準のロゴ:Googleドライブ「いえプロ不動産ロゴ/ロゴ大_ホワイト@4x.png」(ファイルID 16iAl7H2y_6-xtTcSkXGw5g4lo9RfZCJe)を余白を切って横537pxに縮小(緑の帯の上に白で載せる)
+const DEFAULT_LOGO = 'data:image/png;base64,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';
+// 会社情報の初期値(設定画面で変更できます)
+const COMPANY_DEFAULTS = {company:'いえプロ不動産', address:'〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階', tel:'06-6185-1252', fax:'06-6185-1253', license:'国土交通大臣(1)第11002号', qrUrl:'https://yoshida-m-del.github.io/iepro-lp/tonai-form/'};
+// 東京支店の住所・電話(会社設定で登録。チラシごとに大阪支店/東京支店を選べる)
+const TOKYO_DEFAULTS = {tk_address:'〒141-0022 東京都品川区東五反田1丁目10-8-2F', tk_tel:'03-6409-6456', tk_tel2:'0120-070-252', tk_fax:'03-6409-6475'};
+const BRANCHES = {osaka:'大阪支店', tokyo:'東京支店'};
+let settings = Object.assign({...COMPANY_DEFAULTS, ...TOKYO_DEFAULTS, lastBranch:'osaka', logo:'', mainColor:'#2A8B56', accentColor:'#F08300', apiKey:'', model:'claude-opus-5-5'}, LS.get('tonai-settings', {}));
+Object.keys(COMPANY_DEFAULTS).forEach(k => { if (!settings[k]) settings[k] = COMPANY_DEFAULTS[k]; });
+Object.keys(TOKYO_DEFAULTS).forEach(k => { if (!settings[k]) settings[k] = TOKYO_DEFAULTS[k]; });
+// 2026-12 のデザイン変更:色を緑に、会社名のかっこ書きを初期値に(1回だけ)
+if (settings.designV !== 2){ settings.designV = 2; settings.mainColor = '#2A8B56'; if (settings.corp == null) settings.corp = '株式会社Gハウス'; LS.set('tonai-settings', settings); }
+if ((settings.designV || 0) < 3){ settings.designV = 3; settings.accentColor = '#F08300'; LS.set('tonai-settings', settings); }
+// ロゴ:空欄=標準のロゴ、'none'=ロゴなし、それ以外=会社設定で選んだ画像
+const logoSrc = s => s.logo === 'none' ? '' : (s.logo || DEFAULT_LOGO);
+// このチラシに載せる会社情報(選んだ支店の住所・電話・FAX)
+function co(){
+  if (F.branch !== 'tokyo') return settings;
+  return {...settings, address:settings.tk_address, tel:settings.tk_tel, tel2:settings.tk_tel2, fax:settings.tk_fax};
+}
+
+function newFlyer(){
+  return {
+    id: uid(), createdAt: Date.now(), updatedAt: Date.now(), branch: settings.lastBranch === 'tokyo' ? 'tokyo' : 'osaka',
+    prop: {mansion:'', room:'', floor:null, layout:'', area:null, ldk:null, balcony:null, direction:'', price:null, kanri:null, shuzen:null, built:'', units:null, status:'', delivery:''},
+    style: 'photo',   // 'photo'=写真・リフォームあり / 'simple'=写真なし(リフォームなしの物件向け)
+    reno: [], renoTitle: 'リフォーム内容',
+    torihiki: '', expiry: endOfMonth(),
+    photos: [], slots: [null, null, null, null, null], floorplan: '',
+    seiyaku: {layout:'', area:null, floor:null, price:null, note:''},
+    band: {r1:'ご売却をお考えの方へ', r2:'無料査定を承ります'},
+    pay: {show:false, loan:null, down:null, rate:null, rateType:'変動金利', years:null, monthly:null},
+    copy: {label:'', aside:'', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'},
+    copyOptions: [],
+    zu: null
+  };
+}
+let F = newFlyer();
+let zuPages = [];      // rendered page images (data URLs) of the uploaded drawing (not persisted)
+let zuPdfBuf = null;   // 図面がPDFのときの元データ。間取り図をここから高画質で切り出す
+let zuPageIdx = 0;
+let activeSlot = 0;
+let layoutInfo = {renoShown:0, renoTotal:0, photoH:280, infoOverflow:false, pageOverflow:false, fitFail:[]};
+
+const FIELDS = [
+  ['mansion','マンション名','text','[マンション名]', true],
+  ['room','部屋番号','text','[○○○号室]'],
+  ['floor','所在階','num','[○]'],
+  ['layout','間取り','text','[○LDK]'],
+  ['area','専有面積(㎡)','num','[○○.○○]'],
+  ['ldk','LDK(帖)','num','[○○.○]'],
+  ['balcony','バルコニー面積(㎡)','num','[○.○○]'],
+  ['direction','向き','text','[○向き]'],
+  ['price','価格(万円)','num','[○,○○○]'],
+  ['kanri','管理費(円/月)','num','[月額○円]'],
+  ['shuzen','修繕積立金(円/月)','num','[月額○円]'],
+  ['built','築年月','text','[○○○○年○月]'],
+  ['units','総戸数','num','[○○]'],
+  ['status','現況','text','[現況]'],
+  ['delivery','引渡し時期','text','[引渡し時期]']
+];
+const PH = Object.fromEntries(FIELDS.map(f => [f[0], f[3]]));
+
+/* ================= flyer rendering ================= */
+function ed(path, value, ph, opts = {}){
+  // editable span bound to state path
+  const blank = isBlank(value);
+  const txt = blank ? ph : value;
+  return `<span contenteditable="true" spellcheck="false" data-edit="${path}" data-ph="${esc(ph)}"${opts.num ? ' data-type="num"' : ''} class="${opts.cls || ''}${blank ? ' ph' : ''}">${esc(txt)}</span>`;
+}
+function v(val, ph, f = x => x){ return isBlank(val) ? `<span class="ph">${esc(ph)}</span>` : esc(f(val)); }
+
+function flyerHTML(){
+  fixSlots();
+  const p = F.prop, c = F.copy, s = co();
+  const label = c.label || '棟内の皆さまへ';
+  const slotImg = i => { const ph = F.photos.find(x => x.id === F.slots[i]); return ph ? `<img src="${imgURL(ph.data)}" alt="" draggable="false">` : `<div class="empty">写真を選択</div>`; };
+  const slot = i => `<div class="slot" data-slot="${i}" draggable="true">${slotImg(i)}</div>`;
+  const roomTxt = isBlank(p.room) ? '' : (/号室$/.test(p.room) ? p.room : p.room + '号室');
+  const dir = isBlank(p.direction) ? '' : (/向き$/.test(p.direction) ? p.direction : p.direction + '向き');
+  // リフォーム内容は枠に大きな文字で入るよう、意味の変わらない言葉(新規・全面・一式・工事など)を省いて短く表示する
+  const shortReno = r => r.replace(/[((][^))]*[))]/g, '').replace(/新規|全面|一式|工事|の(?=交換|新設|張替)/g, '').replace(/張り替え|張替え/g, '張替').replace(/\s+/g, ' ').trim() || r;
+  const shown = F.reno.filter(x => x.trim()).slice(0, 6).map(shortReno);
+  const ph = t => esc(t).replace(/\[[^\]]*\]/g, m => `<span class="ph">${m}</span>`);
+
+  // 広告に必要な表示事項(小さな文字でまとめて載せる)
+  const ov = [
+    `${p.layout || PH.layout}`,
+    `専有面積 ${isBlank(p.area) ? PH.area : fmt(p.area, 2)}㎡`,
+    `${isBlank(p.floor) ? PH.floor : p.floor}階`,
+    `バルコニー ${isBlank(p.balcony) ? PH.balcony : fmt(p.balcony, 2)}㎡(${dir || PH.direction})`,
+    `築年月 ${p.built || PH.built}`,
+    `総戸数 ${isBlank(p.units) ? PH.units : p.units}戸`,
+    `管理費 ${isBlank(p.kanri) ? PH.kanri : '月額' + fmt(p.kanri) + '円'}`,
+    `修繕積立金 ${isBlank(p.shuzen) ? PH.shuzen : '月額' + fmt(p.shuzen) + '円'}`,
+    `現況 ${p.status || PH.status}`,
+    `引渡し ${p.delivery || PH.delivery}`,
+    `取引態様 ${F.torihiki || '[取引態様]'}`,
+    `広告有効期限 ${F.expiry ? jpDate(F.expiry) : '[○○○○年○月○日]'}`
+  ].join(' / ');
+  const pay = F.pay;
+  const payNote = pay.show ? `※お支払い例:借入額${isBlank(pay.loan) ? '[○,○○○]' : fmt(pay.loan)}万円・頭金${isBlank(pay.down) ? '[○○○]' : fmt(pay.down)}万円・${pay.rateType || '変動金利'}年${isBlank(pay.rate) ? '[○.○○]' : pay.rate}%(${jpDate(todayISO())}現在)・返済${isBlank(pay.years) ? '[○○]' : pay.years}年・元利均等・ボーナス払いなしの場合。管理費等別途。金利は変動する場合があります。` : '';
+
+  // 写真なし版(リフォームなしの物件向け):写真とリフォーム内容の代わりに、大きな間取り図と物件の詳しい情報を載せる
+  const simple = F.style === 'simple';
+  const fpHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}" alt="間取り図">` : '<span class="empty">間取り図を設定</span>';
+  const priceHTML = `<div class="mname" id="fitMn">${ed('prop.mansion', p.mansion, PH.mansion)}</div>
+      <div class="price" id="fitPrice">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
+      <div class="pl2"><span class="pill">${ed('prop.room', roomTxt, PH.room)}</span><span class="spc" id="fitSpc">${ed('prop.layout', p.layout, PH.layout)}・${ed('prop.area', isBlank(p.area) ? null : fmt(p.area, 2), PH.area, {num:1})}㎡・${ed('prop.floor', p.floor, PH.floor, {num:1})}階</span></div>
+      ${pay.show ? `<div class="pay" data-goto="tab:t4">月々 約<b>${isBlank(pay.monthly) ? '[○.○]' : esc(pay.monthly)}</b>万円※</div>` : ''}`;
+  const specRows = simple ? [
+    ...(isBlank(p.ldk) ? [] : [['LDK', `約${ed('prop.ldk', p.ldk, PH.ldk, {num:1})}帖`]]),
+    ['バルコニー', `${ed('prop.balcony', isBlank(p.balcony) ? null : fmt(p.balcony, 2), PH.balcony, {num:1})}㎡(${ed('prop.direction', dir, PH.direction)})`],
+    ['築年月', ed('prop.built', p.built, PH.built)],
+    ['総戸数', `${ed('prop.units', p.units, PH.units, {num:1})}戸`],
+    ['管理費', `月額${ed('prop.kanri', isBlank(p.kanri) ? null : fmt(p.kanri), '[○○,○○○]', {num:1})}円`],
+    ['修繕積立金', `月額${ed('prop.shuzen', isBlank(p.shuzen) ? null : fmt(p.shuzen), '[○○,○○○]', {num:1})}円`],
+    ['現況', ed('prop.status', p.status, PH.status)],
+    ['引渡し', ed('prop.delivery', p.delivery, PH.delivery)]
+  ].map(([k, val]) => `<div class="sp-row"><span class="k">${k}</span><span class="vv">${val}</span></div>`).join('') : '';
+
+  const sy = F.seiyaku;
+  const qr = qrDataURL(qrTarget());
+  const logo = logoSrc(s);
+
+  return `<div class="page" id="page"><div class="inner" id="inner">
+  <div class="blk hd" id="bHd">
+    <div class="ribbon" data-goto="copy.label"><svg viewBox="0 0 316 76" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 C70 2 140 22 210 10 C250 4 285 8 316 4 L294 40 L316 72 C280 76 250 70 210 76 C140 86 70 64 0 74 Z" fill="currentColor"/>
+      <path d="M0 12 C70 2 140 22 210 10 C250 4 285 8 316 4" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" transform="translate(0 6)"/></svg>
+      <span id="fitLabel">${esc(label)}</span></div>
+    <div class="ttl">
+      <div class="t1" id="fitSub"><span class="g">${ed('copy.sub', c.sub, '[見出し]')}</span>${c.subTail ? `<span class="tail">${ed('copy.subTail', c.subTail, '')}</span>` : ''}</div>
+      <div class="t2" id="fitMain">${ed('copy.main', c.main, '[見出し2行目]')}</div>
+    </div>
+  </div>
+
+  ${simple ? `<div class="blk simple" id="bPh">
+    <div class="fp"><div class="fp-img" data-goto="tab:t1">${fpHTML}</div></div>
+    <div class="s-r">
+      <div class="s-pr"><span class="s-tag">販売価格</span>${priceHTML}</div>
+      <div class="spec">${specRows}</div>
+    </div>
+  </div>` : `<div class="blk photos" id="bPh">
+    <div class="fp"><div class="fp-img" data-goto="tab:t1">${fpHTML}</div></div>
+    <div class="mid">${slot(0)}${slot(1)}</div>
+    <div class="rcol">${slot(2)}${slot(3)}${slot(4)}</div>
+  </div>
+
+  <div class="blk pr" id="bPr">
+    <div class="pl">${priceHTML}</div>
+    <div class="renobox" id="renoBox">
+      <div class="reno-h">${ed('renoTitle', F.renoTitle, 'リフォーム内容')}</div>
+      ${shown.length ? `<ul class="${shown.length > 4 ? 'two' : ''}">${shown.map((r, i) => `<li data-i="${i}"><span>・</span><span class="tx" contenteditable="true" spellcheck="false" data-edit="reno.${i}" data-ph="">${esc(r)}</span></li>`).join('')}</ul>`
+        : `<ul><li data-goto="tab:t2"><span>・</span><span class="ph">[リフォーム内容を入力]</span></li></ul>`}
+    </div>
+  </div>`}
+
+  <div class="blk sy" id="bSy">
+    <div class="sy-h" data-goto="tab:t4">マンション棟内成約事例</div>
+    <div class="sy-l" id="fitSy">
+      <span class="sp">${ed('seiyaku.layout', sy.layout, '[○LDK]')}/${ed('seiyaku.area', isBlank(sy.area) ? null : fmt(sy.area, 2), '[○○.○○]', {num:1})}㎡/${ed('seiyaku.floor', sy.floor, '[○]', {num:1})}階</span>
+      ${sy.note ? `<span class="nt">${ed('seiyaku.note', sy.note, '')}</span>` : ''}
+      <span class="p">${ed('seiyaku.price', isBlank(sy.price) ? null : fmtMan(sy.price), '[○,○○○]', {num:1})}<small>万円</small> 成約</span>
+    </div>
+  </div>
+
+  <div class="notes" id="notes"><p>${ph(ov)}</p>${payNote ? `<p>${ph(payNote)}</p>` : ''}</div>
+</div>
+<div class="ft-deco"></div>
+<div class="ft" id="bFt">
+  <div class="ft-l" data-goto="settings">
+    <div class="ft-s" id="fitFs">【お問い合わせ・資料請求はこちら】 宅地建物取引業者免許番号 ${v(s.license, '[免許番号]')}</div>
+    <div class="ft-co" id="fitCo">${v(s.company, '[会社名]')}${s.corp ? `(${esc(s.corp)})` : ''}</div>
+    <div class="ft-ad" id="fitAd">${v(s.address, '[住所]')}</div>
+    <div class="ft-tel"><span class="no"><span class="tl">TEL</span>${v(s.tel, '[000-0000-0000]')}</span>${s.tel2 || s.fax ? `<span class="sub">${s.tel2 ? `<span>フリーダイヤル ${esc(s.tel2)}</span>` : ''}${s.fax ? `<span>FAX ${esc(s.fax)}</span>` : ''}</span>` : ''}</div>
+  </div>
+  <div class="ft-logo" data-goto="settings">${logo ? `<img src="${imgURL(logo)}" alt="${esc(s.company)}">` : `<span class="nm">${v(s.company, '[会社名]')}</span>`}</div>
+  <div class="ft-r" data-goto="settings"><div class="qr">${qr ? `<img src="${qr}" alt="QRコード">` : '<div class="empty">QRコード<br>(URL未設定)</div>'}</div></div>
+</div>
+</div>`;
+}
+function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// QRの飛び先:フォームURLに ?b=マンション名&r=部屋番号 を付け、どのチラシからの問い合わせか分かるようにする
+function qrTarget(){
+  const base = (settings.qrUrl || '').trim(); if (!base) return '';
+  const params = new URLSearchParams();
+  if (F.prop.mansion) params.set('b', F.prop.mansion);
+  if (F.prop.room) params.set('r', String(F.prop.room).replace(/号室$/, ''));
+  if (F.branch === 'tokyo'){ params.set('src', '棟内チラシ(東京支店)'); params.set('br', 'tokyo'); }   // 流入元に東京支店と出し、フォームの電話番号・住所を東京支店にする
+  const qs = params.toString(); if (!qs) return base;
+  return base + (base.includes('?') ? '&' : '?') + qs;
+}
+const qrCache = {};
+function qrDataURL(url){
+  if (!url || typeof qrcode === 'undefined') return '';
+  if (qrCache[url]) return qrCache[url];
+  try { const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(url))); q.make(); return qrCache[url] = q.createDataURL(6, 0); } catch(e){ return ''; }
+}
+
+/* fit long text by shrinking font size (never below 12px) */
+function fitText(el, base, min){
+  if (!el) return true; el.style.fontSize = base + 'px'; let s = base;
+  while (el.scrollWidth > el.clientWidth + 0.5 && s > min){ s -= 0.5; el.style.fontSize = s + 'px'; }
+  return el.scrollWidth <= el.clientWidth + 0.5;
+}
+
+const PHOTO_H = 440, SIMPLE_H = 600;
+function layoutPass(){
+  const host = $('#pageHost');
+  const simple = F.style === 'simple', baseH = simple ? SIMPLE_H : PHOTO_H, minH = simple ? 420 : 330, rowName = simple ? '間取り図の段' : '写真の段';
+  const info = {renoShown:0, renoTotal:simple ? 0 : F.reno.filter(x => x.trim()).length, photoH:baseH, baseH, rowName, infoOverflow:false, pageOverflow:false, fitFail:[]};
+  if (!fitText(host.querySelector('#fitLabel'), 24, 14)) info.fitFail.push('リボンの文字');
+  // 見出し1行目は緑の大きな文字と後ろの「の」をまとめて縮める
+  const t1 = host.querySelector('#fitSub'), g = t1.querySelector('.g'), tail = t1.querySelector('.tail');
+  let gs = 82;const setT1 = () => { g.style.fontSize = gs + 'px'; if (tail) tail.style.fontSize = Math.round(gs * 0.69) + 'px'; };
+  setT1(); while (t1.scrollWidth > t1.clientWidth + 0.5 && gs > 26){ gs -= 1; setT1(); }
+  if (t1.scrollWidth > t1.clientWidth + 0.5) info.fitFail.push('見出し1行目');
+  if (!fitText(host.querySelector('#fitMain'), 64, 22)) info.fitFail.push('見出し2行目');
+  if (!fitText(host.querySelector('#fitPrice'), 72, 40)) info.fitFail.push('価格');
+  fitText(host.querySelector('#fitSpc'), 19, 12);
+  fitText(host.querySelector('#fitMn'), 24, 12);
+  fitText(host.querySelector('#fitSy'), 26, 14);
+  ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
+  // リフォーム内容は全部の項目を同じ文字の大きさにそろえる(いちばん長い項目に合わせる)
+  const txs = [...host.querySelectorAll('.renobox li .tx')];
+  const fs = txs.reduce((m, el) => { fitText(el, 17, 12); return Math.min(m, parseFloat(el.style.fontSize)); }, 17);
+  txs.forEach(el => { el.style.fontSize = fs + 'px'; el.parentElement.style.fontSize = fs + 'px'; });
+  // ① リフォーム内容が緑の枠に入りきらないときは、後ろの項目から減らす
+  const box = host.querySelector('#renoBox');
+  const items = [...host.querySelectorAll('.renobox li[data-i]')];
+  let shown = items.length;
+  const over = () => !!box && box.scrollHeight > box.clientHeight + 1;
+  while (over() && shown > 1){ shown--; items[shown].style.display = 'none'; }
+  info.renoShown = shown; info.infoOverflow = over();
+  host.querySelectorAll('.spec .vv').forEach(el => fitText(el, 19, 12));
+  // ② A4に収まらないときは、写真の段(写真なし版は間取り図の段)を低くする
+  const inner = host.querySelector('#inner');
+  const pageOver = () => inner.scrollHeight > inner.clientHeight + 1;
+  let h = baseH; const phb = host.querySelector('#bPh');
+  phb.style.height = h + 'px';
+  while (pageOver() && h > minH){ h -= 10; phb.style.height = h + 'px'; }
+  info.photoH = h; info.pageOverflow = pageOver();
+  layoutInfo = info;
+  const n = $('#layoutNotice'); const msgs = [];
+  if (info.renoTotal > 6) msgs.push(`リフォーム内容は${info.renoTotal}件中6件まで表示しています`);
+  if (shown < Math.min(6, info.renoTotal)) msgs.push(`緑の枠に収めるため、リフォーム内容を${shown}件に減らしました`);
+  if (h < baseH) msgs.push(`A4に収めるため、${rowName}を${h}pxに下げました`);
+  const errs = [];
+  if (info.infoOverflow) errs.push('リフォーム内容が緑の枠に収まりません。項目を短くしてください');
+  if (info.pageOverflow) errs.push('内容がA4に収まりません。コピーや注記を短くしてください');
+  if (info.fitFail.length) errs.push(`${info.fitFail.join('・')}が長すぎて最小文字サイズでも収まりません`);
+  n.className = 'notice' + (errs.length ? ' show err' : msgs.length ? ' show info' : '');
+  n.textContent = [...errs, ...msgs].join(' / ');
+}
+
+let renderQueued = false;
+function render(){
+  const host = $('#pageHost');
+  host.innerHTML = flyerHTML();
+  layoutPass();
+  applyZoom();
+  runChecks();
+}
+function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; if (!document.activeElement?.closest?.('#pageHost')) render(); else runChecks(); }, 160); }
+
+function applyZoom(){
+  const z = $('#zoom').value; const vp = $('#viewport');
+  let s = z === 'fit' ? Math.min((vp.clientWidth - 32) / 794, 1.2) : +z;
+  s = Math.max(0.3, s);
+  $('#scaler').style.transform = `scale(${s})`;
+  $('#scalerBox').style.width = 794 * s + 'px'; $('#scalerBox').style.height = 1123 * s + 'px';
+}
+
+function applyColors(){
+  document.documentElement.style.setProperty('--main', settings.mainColor);
+  document.documentElement.style.setProperty('--accent', settings.accentColor);
+}
+
+/* ================= preview editing ================= */
+const pageHost = $('#pageHost');
+pageHost.addEventListener('focusin', e => {
+  const el = e.target.closest('[data-edit]'); if (!el) return;
+  if (el.classList.contains('ph')){ const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+});
+pageHost.addEventListener('input', e => {
+  const el = e.target.closest('[data-edit]'); if (!el) return;
+  const raw = el.innerText.replace(/\n/g, '').trim();
+  if (raw === el.dataset.ph) return;
+  el.classList.remove('ph');
+  const path = el.dataset.edit;
+  let val = el.dataset.type === 'num' ? parseNum(raw) : raw;
+  if (path === 'prop.room') val = raw.replace(/号室$/, '');
+  if (path.startsWith('reno.')){ F.reno[+path.split('.')[1]] = raw; } else setPath(F, path, val);
+  touch(); syncInputs(); runChecks();
+});
+pageHost.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-edit]')){ e.preventDefault(); e.target.blur(); } });
+pageHost.addEventListener('focusout', e => { if (e.target.closest('[data-edit]')) setTimeout(() => { if (!document.activeElement?.closest?.('#pageHost [data-edit]')) render(); }, 0); });
+pageHost.addEventListener('paste', e => { if (e.target.closest('[data-edit]')){ e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\n/g, ' ')); } });
+pageHost.addEventListener('click', e => {
+  if (e.target.closest('[data-edit]')) return;
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  const t = g.dataset.goto;
+  if (t === 'settings') return openSettings();
+  if (t.startsWith('tab:')) return showTab(t.slice(4));
+  const map = {'copy.label':'t5', 'prop.kanri':'t2', 'prop.torihiki':'t2', 'prop.expiry':'t2'};
+  showTab(map[t] || 't2');
+  const bind = t === 'prop.torihiki' ? 'torihiki' : t === 'prop.expiry' ? 'expiry' : t;
+  const inp = document.querySelector(`[data-bind="${bind}"]`); if (inp){ inp.focus(); inp.scrollIntoView({block:'center'}); }
+});
+// photo drag & drop between slots / from files
+let dragSlot = null;
+pageHost.addEventListener('dragstart', e => { const s = e.target.closest('.slot'); if (!s) return; dragSlot = +s.dataset.slot; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'slot'); });
+pageHost.addEventListener('dragover', e => { const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.add('dragover'); });
+pageHost.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('dragover'); });
+pageHost.addEventListener('drop', async e => {
+  const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.remove('dragover');
+  const to = +s.dataset.slot;
+  if (e.dataTransfer.files && e.dataTransfer.files.length){ const ids = await addPhotos(e.dataTransfer.files); if (ids[0]) F.slots[to] = ids[0]; }
+  else if (dragSlot !== null && dragSlot !== to){ [F.slots[dragSlot], F.slots[to]] = [F.slots[to], F.slots[dragSlot]]; }
+  dragSlot = null; touch(); render(); renderPhotoPanel();
+});
+pageHost.addEventListener('dblclick', e => { const s = e.target.closest('.slot'); if (s){ activeSlot = +s.dataset.slot; showTab('t3'); renderPhotoPanel(); } });
+
+/* ================= input panel ================= */
+function buildPropFields(){
+  $('#propFields').innerHTML = FIELDS.map(([k, label, type, ph, full]) =>
+    `<div class="${full ? 'full' : ''}"><label class="f">${label}</label><input data-bind="prop.${k}"${type === 'num' ? ' data-type="num" inputmode="decimal"' : ''} placeholder="${esc(ph)}"></div>`).join('');
+}
+function syncInputs(){
+  $$('[data-bind]').forEach(el => {
+    const path = el.dataset.bind; const t = el.dataset.type;
+    let val = getPath(F, path);
+    if (t === 'bool'){ el.checked = !!val; return; }
+    if (t === 'lines') val = (val || []).join('\n');
+    if (document.activeElement !== el) el.value = isBlank(val) ? '' : val;
+    // highlight missing items
+    const need = path.startsWith('prop.') || path === 'torihiki' || path === 'expiry' || path.startsWith('seiyaku.') || (path.startsWith('pay.') && F.pay.show && path !== 'pay.show' && path !== 'pay.rateType');
+    el.classList.toggle('missing', need && isBlank(t === 'lines' ? (F.reno.length ? 1 : '') : getPath(F, path)));
+  });
+  $$('#branchSel input').forEach(r => r.checked = r.value === (F.branch === 'tokyo' ? 'tokyo' : 'osaka'));
+  $('#payFields').style.opacity = F.pay.show ? 1 : .55;
+  $('#flyerName').textContent = flyerTitle(F);
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-bind]'); if (!el) return;
+  const path = el.dataset.bind, t = el.dataset.type;
+  let val = el.value;
+  if (t === 'num') val = parseNum(val);
+  else if (t === 'bool') val = el.checked;
+  else if (t === 'lines') val = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+  setPath(F, path, val);
+  el.classList.remove('missing');
+  touch(); scheduleRender(); $('#flyerName').textContent = flyerTitle(F);
+});
+document.addEventListener('change', e => { if (e.target.closest('[data-bind]')) { syncInputs(); render(); } });
+
+$('#branchSel').addEventListener('change', e => {
+  F.branch = e.target.value; settings.lastBranch = F.branch; LS.set('tonai-settings', settings);   // 次に作るチラシも同じ支店で始める
+  touch(); syncInputs(); render();
+  const s = co(); if (!s.address || !s.tel) toast(`${BRANCHES[F.branch]}の住所・電話番号を「会社設定」で登録してください`);
+});
+function showTab(id){ $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id)); $$('.sec').forEach(s => s.classList.toggle('on', s.id === id)); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+
+/* ================= photos ================= */
+async function addPhotos(files){
+  const ids = [];
+  for (const f of files){ if (!f.type.startsWith('image/')) continue;
+    const data = await shrinkImage(await readFile(f), 1800); const id = uid(); F.photos.push({id, data, name:f.name}); ids.push(id);
+    const empty = F.slots.indexOf(null); if (empty >= 0 && !F.slots.includes(id)) F.slots[empty] = id; }
+  return ids;
+}
+const SLOT_NAMES = ['メイン(中央上)', 'サブ1(中央下)', 'サブ2(右上)', 'サブ3(右中)', 'サブ4(右下)'];
+// 写真枠は5つ(古いチラシは4つなので足す)
+function fixSlots(){ if (!Array.isArray(F.slots)) F.slots = []; while (F.slots.length < 5) F.slots.push(null); }
+function renderPhotoPanel(){
+  fixSlots();
+  $('#slotSel').innerHTML = SLOT_NAMES.map((n, i) => { const ph = F.photos.find(x => x.id === F.slots[i]);
+    return `<div class="slotsel ${i === activeSlot ? 'on' : ''}" data-i="${i}"><div class="th" style="${ph ? `background-image:url(${imgURL(ph.data)})` : ''}"></div>${n}</div>`; }).join('');
+  $('#thumbs').innerHTML = F.photos.map(ph => { const si = F.slots.indexOf(ph.id);
+    return `<div class="thumb" data-id="${ph.id}" style="background-image:url(${imgURL(ph.data)})">${si >= 0 ? `<span class="tag">${SLOT_NAMES[si].replace(/\(.*\)/, '')}</span>` : ''}<button class="del" data-del="${ph.id}" title="削除">×</button></div>`; }).join('') || '<p class="hint">まだ写真がありません。</p>';
+}
+$('#slotSel').addEventListener('click', e => { const s = e.target.closest('.slotsel'); if (s){ activeSlot = +s.dataset.i; renderPhotoPanel(); } });
+$('#thumbs').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if (d){ const id = d.dataset.del; F.photos = F.photos.filter(x => x.id !== id); F.slots = F.slots.map(s => s === id ? null : s); touch(); renderPhotoPanel(); render(); return; }
+  const t = e.target.closest('.thumb'); if (!t) return;
+  const id = t.dataset.id; const prev = F.slots.indexOf(id);
+  if (prev >= 0 && prev !== activeSlot) F.slots[prev] = F.slots[activeSlot];   // swap
+  F.slots[activeSlot] = id; activeSlot = Math.min(4, activeSlot + 1);
+  touch(); renderPhotoPanel(); render();
+});
+function setupDrop(zone, input, handler){
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files.length) handler(input.files); input.value = ''; });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer.files.length) handler(e.dataTransfer.files); });
+}
+setupDrop($('#dropPh'), $('#filePh'), async files => { await addPhotos(files); touch(); renderPhotoPanel(); render(); });
+
+/* ================= drawing (販売図面) + AI ================= */
+function zuStatus(html, err = false){ const s = $('#zuStatus'); s.className = 'status show' + (err ? ' err' : ''); s.innerHTML = html; }
+setupDrop($('#dropZu'), $('#fileZu'), files => handleZu(files[0]));
+
+// opts.keepFloorplan: 間取り図はすでに設定済み(切り出さない) / opts.quiet: 結果を表示せず文章で返す(フォルダ読み込み用)
+async function handleZu(file, opts = {}){
+  if (!file) return '';
+  try {
+    zuStatus('<span class="spinner"></span>図面を読み込んでいます…');
+    let block, buf;
+    if (file.type === 'application/pdf'){
+      buf = await readFile(file, 'buffer');
+      const b64 = await bufToB64(buf);
+      block = {type:'document', source:{type:'base64', media_type:'application/pdf', data:b64}};
+      zuPages = await renderPdfPages(buf); zuPdfBuf = buf;
+    } else if (file.type.startsWith('image/')){
+      const url = await shrinkImage(await readFile(file), 2400, 'image/jpeg', 0.9);
+      zuPages = [url]; zuPdfBuf = null;
+      block = {type:'image', source:{type:'base64', media_type:'image/jpeg', data:url.split(',')[1]}};
+    } else throw new Error('PDFまたは画像ファイルを選択してください');
+    zuPageIdx = 0; showZuPages();
+    if (!settings.apiKey){
+      const pItems = buf ? await pdfTextItems(buf).catch(e => { console.error(e); return []; }) : [];
+      let r = pItems.length >= 5 ? parseItems(pItems) : null, how = 'pdf';
+      if (!r){   // 文字データがない(画像の)図面 → 無料の文字認識(PDFに少しだけある文字データも合わせて使う)
+        how = 'ocr';
+        const prog = p => zuStatus(`<span class="spinner"></span>画像の図面の文字を読み取っています… ${Math.round(p * 100)}%(30秒〜1分ほどかかります。初回は準備に少し時間がかかります)`);
+        prog(0);
+        r = await ocrExtract(zuPages[0], prog, pItems).catch(e => { console.error(e); return null; });
+        // フォルダ名から入れたマンション名・部屋番号のほうが確実なので、そちらを残す
+        if (r && !isBlank(F.prop.mansion)) { r.mansion_name = F.prop.mansion; if (!isBlank(F.prop.room)) r.room_number = F.prop.room; }
+      }
+      if (r){
+        const msg = await applyExtraction(r, {...opts, local:how});
+        if (!opts.quiet) zuStatus(msg);
+        return msg;
+      }
+      const m = '図面の文字を読み取れませんでした。物件情報は②物件タブで入力してください。';
+      if (opts.quiet) return m;
+      zuStatus('図面を表示しました。' + m + '間取り図は下の図面上をドラッグして手動で切り出せます。', true); return m;
+    }
+    if (!opts.quiet) zuStatus('<span class="spinner"></span>AIが図面を読み取っています(30秒〜1分ほどかかります)…');
+    const r = await callClaude([block, {type:'text', text:EXTRACT_PROMPT}], EXTRACT_SCHEMA, 8000);
+    const msg = await applyExtraction(r, opts);
+    if (!opts.quiet) zuStatus(msg);
+    return msg;
+  } catch(err){
+    console.error(err);
+    const m = '図面の読み取りに失敗しました:' + esc(err.message || err);
+    if (opts.quiet) return `<span style="color:#B23A3A">${m}</span>`;
+    zuStatus(m, true); return m;
+  }
+}
+
+/* ================= 物件フォルダの一括読み込み ================= */
+const IMG_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
+const baseName = x => x.path.split('/').pop();
+setupDropFolder();
+function setupDropFolder(){
+  const zone = $('#dropFolder'), input = $('#fileFolder');
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { const list = [...input.files].map(f => ({file:f, path:f.webkitRelativePath || f.name})); input.value = ''; importFolder(list); });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', async e => { e.preventDefault(); zone.classList.remove('over'); importFolder(await filesFromDrop(e.dataTransfer)); });
+}
+async function filesFromDrop(dt){
+  const entries = [...dt.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) return [...dt.files].map(f => ({file:f, path:f.name}));
+  const out = [];
+  const walk = async (entry, dir) => {
+    if (entry.isFile){ const f = await new Promise((res, rej) => entry.file(res, rej)); out.push({file:f, path:dir + f.name}); return; }
+    if (!entry.isDirectory) return;
+    const reader = entry.createReader(); let batch;
+    do { batch = await new Promise((res, rej) => reader.readEntries(res, rej)); for (const e of batch) await walk(e, dir + entry.name + '/'); } while (batch.length);
+  };
+  for (const e of entries) await walk(e, '');
+  return out;
+}
+// 「★ポストライフ(株) 【業物】と:東建島津山南ハイツ 1204号」→ {mansion:'東建島津山南ハイツ', room:'1204'}
+function parseFolderName(name){
+  let s = String(name || '');
+  const ci = Math.max(s.lastIndexOf('：'), s.lastIndexOf(':'));
+  if (ci >= 0) s = s.slice(ci + 1);
+  s = s.replace(/【[^】]*】/g, ' ').replace(/[★☆◎●○◆◇■□※]/g, ' ');
+  const tokens = s.split(/[\s　]+/).filter(t => t && !/\(株\)|（株）|株式会社|有限会社|様\)?$/.test(t));
+  let room = '';
+  const ri = tokens.findIndex(t => /^\d{2,5}号(室)?$/.test(t));
+  if (ri >= 0){ room = tokens[ri].replace(/号室?$/, ''); tokens.splice(ri, 1); }
+  return {mansion: tokens[0] || '', room};
+}
+async function trimWhite(dataURL, skipLines = false){   // skipLines:端にある枠線(横や縦に長く続く線)は中身とみなさない
+  const src = await shrinkImage(dataURL, 2400, 'image/png');   // 間取り図の線や文字がぼやけないよう、PNG(劣化なし)で大きめに扱う
+  const img = await loadImg(src); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  const dark = (xx, yy) => { const i = (yy * c.width + xx) * 4; return d[i] < 235 || d[i+1] < 235 || d[i+2] < 235; };
+  const lineRow = new Set(), lineCol = new Set();
+  if (skipLines){
+    for (let yy = 0; yy < c.height; yy++){ let n = 0; for (let xx = 0; xx < c.width; xx += 2) n += dark(xx, yy); if (n > c.width / 2 * 0.5) lineRow.add(yy); }
+    for (let xx = 0; xx < c.width; xx++){ let n = 0; for (let yy = 0; yy < c.height; yy += 2) n += dark(xx, yy); if (n > c.height / 2 * 0.5) lineCol.add(xx); }
+  }
+  let l = c.width, t = c.height, r = 0, b = 0;
+  for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2){
+    if (lineRow.has(yy) || lineRow.has(yy - 1) || lineRow.has(yy + 1) || lineCol.has(xx) || lineCol.has(xx - 1) || lineCol.has(xx + 1)) continue;
+    if (dark(xx, yy)){ if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; } }
+  if (r <= l || b <= t) return src;
+  const pad = Math.round(Math.max(c.width, c.height) * 0.02);
+  l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(c.width, r + pad); b = Math.min(c.height, b + pad);
+  const o = document.createElement('canvas'); o.width = r - l; o.height = b - t;
+  const ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+// AIを使わずにファイル名と縦横で写真を配置する
+function autoAssignByName(){
+  const KW = [[/リビング|ＬＤＫ|LDK|居間/i, 'living'], [/キッチン|台所/, 'kitchen'], [/洋室|寝室|和室|居室/, 'room'], [/洗面|浴室|バス|風呂/, 'bath'], [/トイレ/, 'toilet'], [/外観|エントランス|駐車|駐輪|共用|ロビー/, 'common']];
+  const cat = p => (KW.find(k => k[0].test(p.name || '')) || [null, 'unknown'])[1];
+  const land = p => (p.w || 1) >= (p.h || 1);
+  const used = new Set();
+  const pick = (cats, needLand) => { for (const c of cats){ const p = F.photos.find(x => !used.has(x.id) && cat(x) === c && (!needLand || land(x))); if (p){ used.add(p.id); return p.id; } } return null; };
+  const ALL = ['living', 'kitchen', 'room', 'unknown', 'bath', 'toilet', 'common'];
+  F.slots[0] = pick(['living', 'room', 'kitchen', 'unknown'], true) || pick(ALL, false);
+  F.slots[1] = pick(['kitchen', 'room', 'unknown', 'living'], true) || pick(['kitchen', 'room', 'unknown', 'living', 'bath', 'toilet', 'common'], false);
+  F.slots[2] = pick(['bath', 'room', 'kitchen', 'unknown', 'toilet', 'living', 'common'], false);
+  F.slots[3] = pick(['room', 'bath', 'unknown', 'toilet', 'kitchen', 'living', 'common'], false);
+  F.slots[4] = pick(['room', 'toilet', 'bath', 'unknown', 'kitchen', 'living', 'common'], false);
+}
+const PICK_SCHEMA = {type:'object', additionalProperties:false,
+  properties:{photos:{type:'array', items:{type:'object', additionalProperties:false, properties:{index:{type:'integer'}, category:{type:'string'}}, required:['index','category']}},
+    main:{type:'integer'}, sub1:{type:'integer'}, sub2:{type:'integer'}, sub3:{type:'integer'}, sub4:{type:'integer'}},
+  required:['photos','main','sub1','sub2','sub3','sub4']};
+const PICK_PROMPT = `上の画像は、中古マンション1室の物件写真です。同じマンションの住民に配る「棟内チラシ」に載せる写真を5枚選んでください。
+
+写真枠:
+- main:メイン(中央の上・横長・幅292×高さ225)
+- sub1:サブ1(中央の下・横長・幅292×高さ210)
+- sub2・sub3・sub4:サブ2〜4(右の列に縦に3つ・横長寄り・幅214×高さ140)
+
+選び方:
+- main はリビング・LDKで、いちばん明るく広く見える写真。必ず「横長」の画像から選ぶ。
+- sub1 も「横長」の画像から、main と別の部屋(キッチンなど)を選ぶ。
+- sub2・sub3・sub4 は洗面・浴室などの水まわり、洋室、バルコニーからの眺望など、main・sub1 と違う部屋を選ぶ。縦長でもよい。
+- 外観・エントランス・駐車場などの共用部は、住民が見慣れているので選ばない。
+- 同じ部屋・ほぼ同じ構図の写真を重ねて選ばない。
+- photos には全画像について index(画像の番号)と category(リビング/キッチン/洋室/洗面/浴室/トイレ/玄関・廊下/バルコニー・眺望/外観・共用部/その他 のどれか)を入れる。
+- main・sub1・sub2・sub3・sub4 には画像の番号(1から始まる)を入れる。`;
+async function aiPickPhotos(){
+  const content = [];
+  for (let i = 0; i < F.photos.length; i++){
+    const p = F.photos[i]; const t = await shrinkImage(p.data, 400, 'image/jpeg', 0.7);
+    content.push({type:'text', text:`画像${i + 1}(${(p.w || 1) >= (p.h || 1) ? '横長' : '縦長'}・ファイル名:${p.name || ''})`});
+    content.push({type:'image', source:{type:'base64', media_type:'image/jpeg', data:t.split(',')[1]}});
+  }
+  content.push({type:'text', text:PICK_PROMPT});
+  const r = await callClaude(content, PICK_SCHEMA, 4000);
+  (r.photos || []).forEach(x => { const p = F.photos[x.index - 1]; if (p) p.cat = x.category; });
+  const ids = [r.main, r.sub1, r.sub2, r.sub3, r.sub4].map(n => F.photos[n - 1] ? F.photos[n - 1].id : null);
+  if (!ids[0]) return false;
+  // 同じ写真の重複や番号の誤りで空いた枠は、まだ使っていない写真で埋める
+  const slots = [];
+  ids.forEach(id => slots.push(id && !slots.includes(id) ? id : null));
+  const used = new Set(slots.filter(Boolean));
+  F.slots = slots.map(id => {
+    if (id) return id;
+    const p = F.photos.find(x => !used.has(x.id)); if (!p) return null;
+    used.add(p.id); return p.id;
+  });
+  return true;
+}
+async function importFolder(list){
+  list = (list || []).filter(x => !/(^|\/)\./.test(x.path) && !/desktop\.ini$/i.test(x.path));
+  if (!list.length) return;
+  const pdfs = list.filter(x => /\.pdf$/i.test(x.path));
+  const imgs = list.filter(x => IMG_RE.test(x.path));
+  const isZu = x => /販売図面|図面|マイソク|物件概要|概要書/.test(baseName(x)) && !/間取/.test(baseName(x));
+  const drawing = pdfs.find(isZu) || imgs.find(isZu) || pdfs[0] || null;
+  const fpFile = imgs.find(x => x !== drawing && /間取/.test(baseName(x)));
+  let photos = imgs.filter(x => x !== drawing && x !== fpFile);
+  const inPhotoDir = photos.filter(x => /写真|photo/i.test(x.path.split('/').slice(0, -1).join('/')));
+  if (inPhotoDir.length) photos = inPhotoDir;
+  const seen = new Set();   // 同じ写真が名前違いで2枚入っていることがあるので、ファイルサイズが同じものは1枚にする
+  photos = photos.filter(x => { const k = x.file.size + '|' + x.file.type; if (seen.has(k)) return false; seen.add(k); return true; });
+  const skipped = Math.max(0, photos.length - 40); photos = photos.slice(0, 40);
+  if (!drawing && !fpFile && !photos.length){ zuStatus('このフォルダには、販売図面(PDF)・間取り図・写真が見つかりませんでした。物件フォルダを選んでいるか確認してください。', true); return; }
+  if ((F.photos.length || F.prop.mansion) && !confirm('いま開いているチラシの写真・物件情報を、このフォルダの内容で置き換えます。よろしいですか?\n\n今のチラシを残したい場合は「キャンセル」を押し、上の「新規」を押してから読み込んでください。')) return;
+
+  // 前の物件の情報を残さないよう、部屋ごとの項目を空にする(会社設定・成約事例・取引条件は残す)
+  F.prop = newFlyer().prop; F.reno = []; F.floorplan = ''; showFpPrev();
+  const lines = [];
+  const top = list[0].path.includes('/') ? list[0].path.split('/')[0] : '';
+  const hint = parseFolderName(top);
+  if (hint.mansion){ F.prop.mansion = hint.mansion; if (hint.room) F.prop.room = hint.room; lines.push(`フォルダ名から:${esc(hint.mansion)}${hint.room ? ' ' + esc(hint.room) + '号室' : ''}`); }
+
+  // 写真
+  F.photos = []; F.slots = [null, null, null, null, null];
+  for (let i = 0; i < photos.length; i++){
+    zuStatus(`<span class="spinner"></span>写真を読み込んでいます(${i + 1}/${photos.length})…`);
+    try {
+      const data = await shrinkImage(await readFile(photos[i].file), 1600);
+      const im = await loadImg(data);
+      F.photos.push({id:uid(), data, name:baseName(photos[i]), w:im.width, h:im.height});
+    } catch(e){ console.warn('skip', photos[i].path, e); }
+  }
+  autoAssignByName();
+  if (photos.length) lines.push(`写真:${F.photos.length}枚を読み込みました${skipped ? `(多すぎるため${skipped}枚は省略)` : ''}`);
+
+  // 間取り図
+  if (fpFile){ F.floorplan = await trimWhite(await readFile(fpFile.file)); showFpPrev(); lines.push(`間取り図:「${esc(baseName(fpFile))}」を使いました`); }
+  touch(); syncInputs(); renderPhotoPanel(); render();
+
+  // AI(図面の読み取り・写真選び)は同時に進める
+  zuStatus(`<span class="spinner"></span>${settings.apiKey ? 'AIが販売図面を読み取り、チラシに載せる写真を選んでいます(1分ほどかかります)…' : '販売図面の文字を読み取っています…'}`);
+  const tasks = [];
+  if (drawing) tasks.push(handleZu(drawing.file, {keepFloorplan: !!fpFile, quiet: true}).then(m => lines.push(`販売図面「${esc(baseName(drawing))}」:<br>${m}`)));
+  else lines.push('<span style="color:#7A5B00">販売図面(PDF)が見つからなかったため、物件情報は②物件タブで入力してください。</span>');
+  if (F.photos.length > 4 && settings.apiKey){
+    tasks.push(aiPickPhotos()
+      .then(ok => lines.push(ok ? '写真の配置:AIがリビングなどを選んで配置しました' : '写真の配置:ファイル名をもとに配置しました'))
+      .catch(e => lines.push(`写真の配置:AIで選べなかったため、ファイル名をもとに配置しました(${esc(e.message)})`)));
+  } else if (F.photos.length) lines.push('写真の配置:ファイル名(リビング・キッチンなど)をもとに配置しました');
+  await Promise.all(tasks);
+  touch(); syncInputs(); renderPhotoPanel(); render();
+  zuStatus(`<b>フォルダの読み込みが完了しました</b><br>${lines.join('<br>')}<br>写真の入れ替えは③写真タブ、またはプレビュー上のドラッグでできます。`);
+}
+function bufToB64(buf){ return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.readAsDataURL(new Blob([buf])); }); }
+async function renderPdfPages(buf){
+  if (typeof pdfjsLib === 'undefined') throw new Error('PDF表示ライブラリを読み込めませんでした(インターネット接続を確認してください)');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const out = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 4); i++){
+    const pg = await pdf.getPage(i); const vp0 = pg.getViewport({scale:1}); const scale = 2200 / Math.max(vp0.width, vp0.height);
+    const vp = pg.getViewport({scale}); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({canvasContext:ctx, viewport:vp}).promise; out.push(c.toDataURL('image/jpeg', 0.9));
+  }
+  return out;
+}
+/* ===== APIキーなしの簡易読み取り：PDFの文字データを位置関係から読み取る ===== */
+const z2h = s => s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+async function pdfTextItems(buf){
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const out = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 4); i++){
+    const pg = await pdf.getPage(i); const vp = pg.getViewport({scale:1});
+    const tc = await pg.getTextContent();
+    tc.items.forEach(t => {
+      const s = z2h(t.str).trim(); if (!s) return;
+      const h = Math.abs(t.transform[3]) || t.height || 8;
+      out.push({s, x:t.transform[4], y:t.transform[5], w:t.width || s.length*h, h, page:i, W:vp.width, H:vp.height});
+    });
+  }
+  return out;
+}
+const wareki = s => s.replace(/(昭和|平成|令和)\s*(\d+|元)\s*年/, (m, e, n) => ((n === '元' ? 1 : +n) + {昭和:1925, 平成:1988, 令和:2018}[e]) + '年');
+const toNum = s => s == null ? null : Number(String(s).replace(/,/g, ''));
+async function localExtract(buf){
+  const items = await pdfTextItems(buf);
+  if (items.length < 5) return null;   // 文字データがない(スキャン画像の)PDF
+  return parseItems(items);
+}
+
+/* ===== APIキーなし・画像の図面:無料の文字認識(Tesseract.js)で読む ===== */
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('文字認識の部品を読み込めませんでした(インターネット接続を確認してください)')); document.head.appendChild(s); }); }
+const ocrClean = t => z2h(t)
+  .replace(/\s+/g, ' ').replace(/(?<![A-Za-z]) | (?![A-Za-z])/g, '')   // 英単語どうしの間以外の空白を詰める(日本語の文字間の空白)
+  .replace(/(\d)[.・](\d{3})(?=\s*(?:万|円))/g, '$1,$2')   // 9.980万 → 9,980万
+  .trim();
+async function ocrExtract(dataURL, onProgress, extraItems = []){
+  const items = await ocrItems(dataURL, onProgress);
+  if (items.length < 5) return null;
+  return parseItems(items.concat(extraItems));
+}
+async function ocrItems(dataURL, onProgress, psm){   // psm '11':表のように文字が散らばった画像向け
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const worker = await Tesseract.createWorker('jpn', 1, {logger: m => { if (m.status === 'recognizing text' && onProgress) onProgress(m.progress); }});
+  let data;
+  try { if (psm) await worker.setParameters({tessedit_pageseg_mode:psm}); ({data} = await worker.recognize(dataURL)); } finally { await worker.terminate(); }
+  const img = await loadImg(dataURL);
+  const W = img.width, H = img.height, s = 842 / Math.max(W, H);   // PDF(A4横 842pt)と同じ尺度にそろえる
+  const items = [];
+  (data.lines || []).forEach(l => {
+    // 1行に別の欄の文字が並んでいることがあるので、大きなすき間で区切る
+    const lh = l.bbox.y1 - l.bbox.y0; let seg = [];
+    const flush = () => { if (!seg.length) return;
+      const x0 = Math.min(...seg.map(w => w.bbox.x0)), x1 = Math.max(...seg.map(w => w.bbox.x1)), y0 = Math.min(...seg.map(w => w.bbox.y0)), y1 = Math.max(...seg.map(w => w.bbox.y1));
+      const t = ocrClean(seg.map(w => w.text).join(' '));
+      if (t) items.push({s:t, x:x0*s, y:(H - y1)*s, w:(x1 - x0)*s, h:(y1 - y0)*s, page:1, W:W*s, H:H*s});
+      seg = []; };
+    (l.words || []).forEach(w => { const prev = seg[seg.length - 1]; if (prev && w.bbox.x0 - prev.bbox.x1 > lh * 2.5) flush(); seg.push(w); });
+    flush();
+  });
+  return items;
+}
+
+/* ===== レインズの成約事例(ご自身でレインズから保存したPDF・画像・コピーした文字)を読む =====
+   レインズへの自動ログインや自動取得はしない。読み込んだ資料の文字から「間取り・面積・階・成約価格」の組を探す。 */
+function itemsToLines(items){
+  const lines = [];
+  [...new Set(items.map(i => i.page))].forEach(pg => {
+    let its = items.filter(i => i.page === pg).map(i => ({...i, s:i.s.normalize('NFKC')})).sort((a, b) => b.y - a.y || a.x - b.x);
+    // 表のせまい欄で「8,480」と「万円」が2行に分かれたとき、単位を上の数字にくっつける
+    its = its.filter(u => {
+      if (!/^(万円|万|円|m2|㎡|階)$/.test(u.s)) return true;
+      const n = its.filter(i => i !== u && /\d$/.test(i.s) && i.y > u.y && i.y - u.y < u.h * 2 && i.x < u.x + u.w + 2 && i.x + i.w > u.x - 2).sort((a, b) => a.y - b.y)[0];
+      if (!n) return true;
+      n.s += u.s; return false;
+    });
+    let cur = [];
+    const flush = () => { if (cur.length) lines.push(cur.sort((a, b) => a.x - b.x).map(i => i.s).join(' ')); cur = []; };
+    its.forEach(i => { if (cur.length && Math.abs(cur[0].y - i.y) > Math.max(3, Math.min(cur[0].h, i.h) * 0.6)) flush(); cur.push(i); });
+    flush();
+  });
+  return lines;
+}
+function parseReinsLines(lines){
+  const recs = []; let cur = null;
+  const push = () => { if (cur && cur.price != null && cur.area != null) recs.push(cur); };
+  const start = () => { push(); cur = {layout:'', area:null, floor:null, price:null, date:'', text:[]}; };
+  start();
+  lines.map(l => z2h(String(l)).replace(/\t/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).forEach(line => {
+    const toks = [];   // 1行の中の値を、出てきた順に拾う
+    const add = (re, type, fn) => { let m; re.lastIndex = 0; while ((m = re.exec(line))){ const v = fn(m, line.slice(Math.max(0, m.index - 8), m.index)); if (v != null) toks.push({i:m.index, type, v}); } };
+    add(/(\d)\s*(SLDK|SDK|LDK|DK|LK|K|R)(?![a-z])|ワンルーム/gi, 'layout', m => m[1] ? m[1] + m[2].toUpperCase() : '1R');
+    add(/(\d{2,3}\.\d{1,2})\s*(?:㎡|m2|m²|平米)?/g, 'area', (m, pre) => /バルコ|ﾊﾞﾙｺ|敷地|土地|延床|建物面積|ルーフ|テラス|庭|単価/.test(pre) || /^\s*(?:万|円|%)/.test(line.slice(m.index + m[0].length)) ? null : (+m[1] >= 10 && +m[1] <= 400 ? +m[1] : null));
+    add(/(?:(\d+)\s*億\s*)?(\d{1,3}(?:,\d{3})+|\d{3,5})\s*万/g, 'price', (m, pre) => /単価|管理|修繕|積立|手数料|賃料/.test(pre) || line.slice(m.index + m[0].length).match(/^円?\s*\/\s*(?:㎡|坪)/) ? null : (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]));
+    // 文字認識で「万円」が化けたとき用:単位のない「8,480」も成約価格(万円)とみなす
+    add(/(?<![\d,.])(\d{1,2},\d{3})(?![\d,.]|\s*(?:万|円))/g, 'price', (m, pre) => /単価|管理|修繕|積立|手数料|賃料|戸/.test(pre) ? null : toNum(m[1]));
+    add(/(\d{1,3}(?:,\d{3}){2,})\s*円/g, 'price', (m, pre) => { const v = toNum(m[1]); return v >= 1000000 && !/単価|管理|修繕|積立|手数料|賃料/.test(pre) ? Math.round(v / 10000) : null; });
+    add(/(\d{1,2})\s*階(?!建)/g, 'floor', (m, pre) => /(?:地上|地下)\s*$/.test(pre) ? null : +m[1]);
+    add(/所在階\s*:?\s*(\d{1,2})(?!\d|\s*階)/g, 'floor', m => +m[1]);
+    add(/成約(?:年月日|日|年月)?\s*:?\s*((?:20\d\d|令和\s*\d+|R\s*\d+)\s*[年./]\s*\d{1,2}(?:\s*[月./]\s*\d{1,2}\s*日?)?)/g, 'date', m => m[1].replace(/\s/g, ''));
+    if (!toks.some(t => t.type === 'date')) add(/((?:20\d\d|令和\s*\d+|R\s*\d+)\s*[年./]\s*\d{1,2}\s*[月./]\s*\d{1,2}\s*日?)/g, 'date', (m, pre) => /築|竣工|建築|登録|変更/.test(pre) ? null : m[1].replace(/\s/g, ''));
+    toks.sort((a, b) => a.i - b.i);
+    // 1行に面積が2つあれば、2つ目は㎡単価やバルコニーなので使わない
+    const ai = toks.findIndex(t => t.type === 'area');
+    for (let k = toks.length - 1; ai >= 0 && k > ai; k--) if (toks[k].type === 'area') toks.splice(k, 1);
+    // 同じ種類の値がもう一度出てきたら、次の事例とみなす
+    toks.forEach(t => { if (t.type !== 'date' && cur[t.type] != null && cur[t.type] !== '') start(); if (cur[t.type] == null || cur[t.type] === '') cur[t.type] = t.v; });
+    if (toks.length) cur.text.push(line);
+    else if (cur.text.length) cur.text.push(line);
+  });
+  push();
+  recs.forEach(r => { r.text = r.text.slice(0, 3).join(' / ').slice(0, 120); });
+  return recs;
+}
+function reStatus(html, err = false){ const s = $('#reStatus'); s.className = 'status show' + (err ? ' err' : ''); s.innerHTML = html; }
+let reRecs = [];
+function showReins(recs, how){
+  reRecs = recs;
+  if (!recs.length){ $('#reList').innerHTML = ''; reStatus('成約事例(間取り・面積・成約価格の組)を見つけられませんでした。下の欄に手で入力してください。', true); return; }
+  const mansion = (F.prop.mansion || '').replace(/\s/g, '');
+  const same = r => mansion && r.text.replace(/\s/g, '').includes(mansion);
+  recs.sort((a, b) => same(b) - same(a));
+  reStatus(`<b>${recs.length}件の成約事例を見つけました</b>${how === 'ocr' ? '(画像の文字認識で読み取りました。数字の読み間違いに注意してください)' : ''}。チラシに載せる事例の「この事例を使う」を押してください。<br>※同じマンションの事例か、必ず資料と見比べて確認してください。`);
+  $('#reList').innerHTML = recs.map((r, i) => `<div class="re-row${same(r) ? ' same' : ''}"><div><b>${esc(r.layout || '間取り?')} / ${fmt(r.area, 2)}㎡ / ${r.floor != null ? r.floor + '階' : '階?'} / ${fmtMan(r.price)}万円</b>${r.date ? ` <span class="hint">成約 ${esc(r.date)}</span>` : ''}${same(r) ? ' <span class="re-tag">同じマンション名</span>' : ''}<div class="hint">${esc(r.text)}</div></div><button class="small" data-re="${i}">この事例を使う</button></div>`).join('');
+}
+setupDrop($('#dropRe'), $('#fileRe'), files => handleReins(files[0]));
+$('#btnReText').addEventListener('click', () => { const t = $('#reText').value; if (!t.trim()) return reStatus('文字が貼り付けられていません。', true); showReins(parseReinsLines(t.split(/\r?\n/)), 'text'); });
+$('#reList').addEventListener('click', e => {
+  const b = e.target.closest('[data-re]'); if (!b) return; const r = reRecs[+b.dataset.re];
+  Object.assign(F.seiyaku, {layout:r.layout || F.seiyaku.layout, area:r.area, floor:r.floor != null ? r.floor : F.seiyaku.floor, price:r.price});
+  touch(); syncInputs(); render();
+  $$('#reList .re-row').forEach((row, i) => row.classList.toggle('on', i === +b.dataset.re));
+  reStatus(`<b>成約事例を反映しました</b>:${esc(r.layout || '')} / ${fmt(r.area, 2)}㎡ / ${r.floor != null ? r.floor + '階' : ''} / ${fmtMan(r.price)}万円${r.floor == null || !r.layout ? '<br><span style="color:#7A5B00">読み取れなかった項目は下の欄に入力してください。</span>' : ''}`);
+});
+async function handleReins(file){
+  try {
+    let lines = [], how = 'pdf';
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    let pages = [];
+    if (isPdf){
+      reStatus('<span class="spinner"></span>PDFの文字を読み取っています…');
+      const buf = await file.arrayBuffer();
+      if (typeof pdfjsLib === 'undefined') throw new Error('PDF表示ライブラリを読み込めませんでした(インターネット接続を確認してください)');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const items = await pdfTextItems(buf);
+      if (items.length >= 5) lines = itemsToLines(items);
+      else pages = await renderPdfPages(buf);
+    } else if (file.type.startsWith('image/')) pages = [await readFile(file)];
+    else throw new Error('PDFか画像ファイルを選んでください。');
+    if (pages.length){
+      how = 'ocr';
+      for (let i = 0; i < pages.length; i++){
+        const its = await ocrItems(pages[i], p => reStatus(`<span class="spinner"></span>画像の文字を読み取っています…(${i + 1}/${pages.length}ページ) ${Math.round(p * 100)}%`), '11');
+        lines = lines.concat(itemsToLines(its.map(t => ({...t, page:i + 1}))));
+      }
+    }
+    showReins(parseReinsLines(lines), how);
+  } catch (e){ console.error(e); reStatus('読み込みに失敗しました:' + esc(e.message || String(e)), true); }
+}
+
+function parseItems(items){
+  const sameLine = (a, b) => a.page === b.page && Math.abs(a.y - b.y) < Math.max(3, Math.min(a.h, b.h) * 0.6);
+  // ラベルの直後(同じ行で右に続く文字)→ 近くの文字 の順に値を探す
+  const find = (labelRe, valRe, opt = {}) => {
+    for (const L of items.filter(i => labelRe.test(i.s))){
+      const lm = L.s.match(labelRe), rest = L.s.slice(lm.index + lm[0].length);   // ラベルより後ろの文字だけを見る
+      let m = rest.match(valRe); if (m) return m;
+      const row = items.filter(i => i !== L && sameLine(i, L) && i.x > L.x).sort((a, b) => a.x - b.x);
+      let txt = '', end = L.x + L.w;
+      for (const i of row.slice(0, 5)){ if (i.x - end > Math.max(40, L.h * 5)) break; txt += ' ' + i.s; end = i.x + i.w; m = txt.trim().match(valRe); if (m) return m; }
+      if (opt.sameLineOnly) continue;
+      const near = items.filter(i => i !== L && i.page === L.page && valRe.test(i.s) && Math.abs(i.y - L.y) < 40 && i.x > L.x - 80 && i.x < L.x + 200)
+        .sort((a, b) => Math.hypot(a.x - L.x, a.y - L.y) - Math.hypot(b.x - L.x, b.y - L.y));
+      if (near.length) return near[0].s.match(valRe);
+    }
+    return null;
+  };
+  const r = {mansion_name:null, room_number:null, floor:null, layout:null, area_sqm:null, ldk_jo:null, balcony_sqm:null, direction:null,
+    price_man_yen:null, management_fee_yen:null, repair_reserve_yen:null, built:null, total_units:null, status:null, delivery:null,
+    renovation_items:[], floorplan:{found:false, page:1, x:0, y:0, w:0, h:0}};
+  // マンション名・部屋番号(一番大きい文字の「○○1204号室」)
+  const mr = items.map(i => ({i, m:i.s.match(/^(.{2,40}?)\s*(\d{2,4})\s*号(?:室)?$/)})).filter(o => o.m && !/知事|大臣|免許|登録|第\s*\d*$/.test(o.m[1])).sort((a, b) => b.i.h - a.i.h)[0];
+  if (mr){ r.mansion_name = mr.m[1].replace(/^[^\p{L}\p{N}]+/u, '').trim(); r.room_number = mr.m[2]; }
+  let m;
+  if ((m = find(/販売価格|価格/, /(?:(\d+)\s*億)?\s*([\d,]+)\s*万/)) ) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+  else if ((m = find(/販売価格|価格/, /^(?:(\d+)億)?([\d,]{3,})$/))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+  else {   // 価格は大きな飾り文字のことが多い:一番大きく書かれた「9,980」のような数字を使う
+    const big = items.filter(i => /^\d{1,2},\d{3}$|^\d{3,5}$/.test(i.s)).sort((a, b) => b.h - a.h)[0];
+    const hs = items.map(i => i.h).sort((a, b) => a - b), med = hs[hs.length >> 1];
+    if (big && big.h > med * 1.8) r.price_man_yen = toNum(big.s);
+  }
+  if ((m = find(/専有面積/, /(\d{1,3}\.\d{1,2})/))) r.area_sqm = +m[1];
+  if ((m = find(/バルコニー(?:面積)?/, /(\d{1,3}(?:\.\d{1,2})?)\s*(?:㎡|m)/))) r.balcony_sqm = +m[1];
+  // 読み間違い対策:バルコニーは専有面積より小さく、60㎡以下のはず(「8.00㎡」を「800」と読むことがある)
+  if (r.balcony_sqm != null && (r.balcony_sqm > 60 || (r.area_sqm != null && r.balcony_sqm >= r.area_sqm))) r.balcony_sqm = null;
+  if (r.area_sqm != null && (r.area_sqm < 10 || r.area_sqm > 400)) r.area_sqm = null;
+  // 文字認識では「築年月」「総戸数」の1文字目が化けやすいので、後ろの文字でも探す
+  if ((m = find(/築年月|築年|竣工|建築年|完成年|年月/, /((?:昭和|平成|令和)\s*(?:\d+|元)|\d{4})\s*年\s*(\d{1,2})\s*月/))) r.built = wareki(m[1] + '年') + m[2] + '月';
+  if ((m = find(/所在階|階数|階建/, /(\d+)\s*階部分/))) r.floor = +m[1];
+  else if ((m = find(/^所在階/, /^(\d+)\s*階$/))) r.floor = +m[1];
+  if (r.floor == null && r.room_number && r.room_number.length >= 3) r.floor = Math.floor(+r.room_number / 100) || null;
+  if ((m = find(/総戸数|戸数/, /(\d+)\s*戸/))) r.total_units = +m[1];
+  if ((m = find(/管理費(?!等)/, /([\d,]+)\s*円/, {sameLineOnly:true}))) r.management_fee_yen = toNum(m[1]);
+  if ((m = find(/修繕積立金/, /([\d,]+)\s*円/, {sameLineOnly:true}))) r.repair_reserve_yen = toNum(m[1]);
+  if ((m = find(/現況/, /(空室|空家|空き家|居住中|賃貸中|使用中|未入居)/))) r.status = m[1];
+  if ((m = find(/引渡|引き渡し/, /(即時|即日|即入居可|即可|応相談|相談|\d{4}年\s*\d{1,2}月[^\s]{0,4}|(?:令和)\s*\d+年\s*\d{1,2}月[^\s]{0,4})/))) r.delivery = wareki(m[1]);
+  if ((m = find(/向き|方位|採光/, /(北東|北西|南東|南西|東|西|南|北)/))) r.direction = m[1];
+  const lay = items.map(i => i.s.match(/^(\d\s*S?\s*L?\s*D?\s*K|\dR|ワンルーム)$/)).find(Boolean);
+  if (lay) r.layout = lay[1].replace(/\s/g, '');
+  else {   // 「80㎡超の広々3LDK!」のように文中に書かれている場合
+    const l2 = items.map(i => i.s.match(/(\d\s*S?\s*L\s*D\s*K|\d\s*S?\s*D\s*K)(?![A-Za-z])/)).find(Boolean);
+    if (l2) r.layout = l2[1].replace(/\s/g, '');
+  }
+  if ((m = find(/^L\.?D\.?K$|^LDK/, /(\d{1,2}(?:\.\d)?)\s*[帖畳Jj]/))) r.ldk_jo = +m[1];
+  // リノベーション内容:見出しの下に並ぶ「・〇〇」
+  const rh = items.find(i => /リノベ|リフォーム|改装|改修内容/.test(i.s) && !/^[・●■◆]/.test(i.s));
+  if (rh){
+    const cand = items.filter(i => i.page === rh.page && i.y < rh.y && i.y > rh.y - 160 && Math.abs(i.x - rh.x) < 120 && /^[・●■◆\-]/.test(i.s))
+      .sort((a, b) => b.y - a.y);
+    const f0 = cand[0];   // 1つ目と同じ記号・同じ列に並ぶものだけ(注意書きなどを除く)
+    if (f0) r.renovation_items = cand.filter(i => i.s[0] === f0.s[0] && Math.abs(i.x - f0.x) < 20).map(i => i.s.replace(/^[・●■◆\-]\s*/, '').trim()).filter(s => s && s.length <= 20).slice(0, 8);
+  }
+  // 間取り図の位置:部屋名(洋室・LDK・帖 など)が集まっているところ
+  const pl = items.filter(i => /^(洋室|和室|LDK|DK|玄関|浴室|洗面|トイレ|廊下|バルコニー|クローゼット|収納|納戸|WIC|SIC|UB|キッチン)|帖|畳/.test(i.s) && i.s.length <= 12);
+  if (pl.length >= 4){
+    const pg = pl[0].page, pp = pl.filter(i => i.page === pg);
+    const mx = pp.map(i => i.x).sort((a, b) => a - b)[pp.length >> 1], my = pp.map(i => i.y).sort((a, b) => a - b)[pp.length >> 1];
+    const c = pp.filter(i => Math.abs(i.x - mx) < 220 && Math.abs(i.y - my) < 260);
+    if (c.length >= 4){
+      const W = c[0].W, H = c[0].H;
+      let x0 = Math.min(...c.map(i => i.x)), x1 = Math.max(...c.map(i => i.x + i.w)), y0 = Math.min(...c.map(i => i.y)), y1 = Math.max(...c.map(i => i.y + i.h));
+      const px = (x1 - x0) * 0.12 + 18, py = (y1 - y0) * 0.12 + 18;
+      x0 = Math.max(0, x0 - px); x1 = Math.min(W, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(H, y1 + py);
+      r.floorplan = {found:true, page:pg, x:x0 / W, y:(H - y1) / H, w:(x1 - x0) / W, h:(y1 - y0) / H};
+    }
+  }
+  parseGaiyo(items, r);
+  return r;
+}
+/* レインズの物件概要書(「建物名称」「価 格」など、文字の間に空白がある表)を、表の1行ずつ読む */
+function parseGaiyo(items, r){
+  const lines = itemsToLines(items).map(l => l.replace(/\s+/g, ''));
+  if (!lines.some(l => /^建物名称/.test(l)) || !lines.some(l => /^(物件種目|専有面積|価格)/.test(l))) return;
+  const get = re => { for (const l of lines){ const m = l.match(re); if (m) return m; } return null; };
+  const M2 = '(?:m2|㎡|m²)';
+  let m;
+  if ((m = get(/^建物名称(.+)$/))) r.mansion_name = m[1];
+  if ((m = get(/^価格(?:総額)?(?:(\d+)億)?([\d,]+)万円/))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+  if ((m = get(/管理費([\d,]+)円/))) r.management_fee_yen = toNum(m[1]);
+  if ((m = get(/修繕積立金([\d,]+)円/))) r.repair_reserve_yen = toNum(m[1]);
+  if ((m = get(new RegExp(`^専有面積(?:壁芯|登記|内法)?(\\d+(?:\\.\\d+)?)${M2}`)))) r.area_sqm = +m[1];
+  if ((m = get(new RegExp(`バルコニー(?:(北東|北西|南東|南西|東|西|南|北)向き)?(\\d+(?:\\.\\d+)?)${M2}`)))){ if (m[1]) r.direction = m[1]; r.balcony_sqm = +m[2]; }
+  if ((m = get(/^間取り?(\d[SLDKR]+|ワンルーム)/))) r.layout = m[1] === 'ワンルーム' ? '1R' : m[1];
+  if ((m = get(/^所在階(\d+)階/))) r.floor = +m[1];
+  if ((m = get(/^築年月(\d{4})[\/.年](\d{1,2})/))) r.built = `${m[1]}年${+m[2]}月`;
+  else if ((m = get(/^築年月((?:昭和|平成|令和)(?:\d+|元))年(\d{1,2})月/))) r.built = wareki(m[1] + '年') + m[2] + '月';
+  if ((m = get(/総戸数(\d+)戸/))) r.total_units = +m[1];
+  if ((m = get(/^現況(空室|空家|空き家|居住中|賃貸中|使用中|未入居)/))) r.status = m[1];
+  if ((m = get(/引渡時期(.+)$/))){ const d = m[1].replace(/[()（）]/g, ''); if (d) r.delivery = wareki(d); }
+  // 部屋番号は概要書にないことが多い。間違った番号(免許番号など)を使わない
+  if (r.room_number && !get(new RegExp(`${r.room_number}号室`))) r.room_number = null;
+  // 備考に書かれたリフォーム内容(「和室は洋室に変更済み。」など)
+  const i0 = lines.findIndex(l => /^現況/.test(l)), i1 = lines.findIndex((l, i) => i > i0 && /^(担当者|TEL|取引態様)/.test(l));
+  if (i0 >= 0 && !(r.renovation_items || []).length){
+    const memo = lines.slice(i0 + 1, i1 < 0 ? i0 + 6 : i1).filter(l => l !== '備考').join('').replace(/^備考/, '');
+    r.renovation_items = memo.split(/[。、,\n]/).map(s => s.trim()).filter(s => s && s.length <= 24 && /済|交換|新規|新設|張替|張り替|リフォーム|リノベ|変更|設置|補修|塗装|クリーニング/.test(s)).slice(0, 8);
+  }
+  // 間取り図:左側の大きな枠(表の左、タイトルの下〜会社欄の上)。枠線を入れないよう少し内側を切り出し、白い余白を詰める
+  if (!r.floorplan || !r.floorplan.found){
+    const lab = items.find(i => /^物\s*件\s*種\s*目$/.test(i.s.replace(/\s+/g, ' ').trim()) || /^物件種目/.test(i.s.replace(/\s/g, '')));
+    const bot = items.find(i => /^取\s*引\s*態\s*様/.test(i.s.trim()));
+    if (lab && bot){
+      const W = lab.W, H = lab.H, x0 = W * 0.03, x1 = lab.x - W * 0.02, top = lab.y + lab.h - 4, bottom = bot.y + bot.h + 26;
+      if (x1 - x0 > W * 0.2 && top - bottom > H * 0.2) r.floorplan = {found:true, page:lab.page, x:x0 / W, y:(H - top) / H, w:(x1 - x0) / W, h:(top - bottom) / H, exact:true};
+    }
+  }
+}
+function showZuPages(){
+  $('#zuPages').innerHTML = zuPages.length > 1 ? zuPages.map((u, i) => `<img src="${u}" data-i="${i}" class="${i === zuPageIdx ? 'on' : ''}">`).join('') : '';
+  $('#cropBox').classList.toggle('show', zuPages.length > 0);
+  $('#cropImg').src = zuPages[zuPageIdx] || ''; $('#cropRect').hidden = true; $('#btnCropApply').disabled = true; cropSel = null;
+}
+$('#zuPages').addEventListener('click', e => { const i = e.target.dataset.i; if (i !== undefined){ zuPageIdx = +i; showZuPages(); } });
+
+const EXTRACT_SCHEMA = {
+  type:'object', additionalProperties:false,
+  properties:{
+    mansion_name:{type:['string','null']}, room_number:{type:['string','null']}, floor:{type:['integer','null']},
+    layout:{type:['string','null']}, area_sqm:{type:['number','null']}, ldk_jo:{type:['number','null']},
+    balcony_sqm:{type:['number','null']}, direction:{type:['string','null']},
+    price_man_yen:{type:['number','null']}, management_fee_yen:{type:['integer','null']}, repair_reserve_yen:{type:['integer','null']},
+    built:{type:['string','null']}, total_units:{type:['integer','null']}, status:{type:['string','null']}, delivery:{type:['string','null']},
+    renovation_items:{type:'array', items:{type:'string'}},
+    floorplan:{type:'object', additionalProperties:false, properties:{found:{type:'boolean'}, page:{type:'integer'}, x:{type:'number'}, y:{type:'number'}, w:{type:'number'}, h:{type:'number'}}, required:['found','page','x','y','w','h']}
+  },
+  required:['mansion_name','room_number','floor','layout','area_sqm','ldk_jo','balcony_sqm','direction','price_man_yen','management_fee_yen','repair_reserve_yen','built','total_units','status','delivery','renovation_items','floorplan']
+};
+const EXTRACT_PROMPT = `これは日本の中古マンションの販売図面(マイソク)です。記載されている物件情報を読み取ってください。
+
+ルール:
+- 図面に明記されている値だけを返してください。読み取れない・記載がない項目は推測せず必ず null にしてください。
+- room_number は部屋番号の数字部分(例:"502")。floor は所在階の整数。
+- layout は "3LDK" のような表記。area_sqm は専有面積(㎡、数値)。ldk_jo はLDKの帖数。balcony_sqm はバルコニー面積(㎡)。
+- direction は主要採光面・バルコニーの向き(例:"南"、"南東")。
+- price_man_yen は価格を万円単位の数値で(例:4,980万円 → 4980、1億2,000万円 → 12000)。
+- management_fee_yen は管理費の月額(円)、repair_reserve_yen は修繕積立金の月額(円)。
+- built は築年月(例:"1998年3月")。total_units は総戸数。status は現況(空室・居住中・賃貸中など)。delivery は引渡し時期(即時・相談など)。
+- renovation_items はリフォーム・リノベーションの実施内容を、チラシに載せる短い項目(各16文字以内)として最大8件。記載がなければ空配列。
+- floorplan は間取り図(部屋の配置図)が描かれている範囲。page は 1 始まりのページ番号、x, y, w, h はそのページ全体を 1 とした割合(左上原点)で、間取り図全体がはみ出さないよう少し余裕をもって囲んでください。見つからなければ found を false にして他は 0。`;
+
+async function getClient(){
+  if (!settings.apiKey) throw new Error('「会社設定」でClaude APIキーを登録してください');
+  const mod = await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.13.0/+esm');
+  const Anthropic = mod.default || mod.Anthropic;
+  return new Anthropic({apiKey:settings.apiKey, dangerouslyAllowBrowser:true});
+}
+async function callClaude(content, schema, maxTokens = 8000){
+  const client = await getClient();
+  const model = settings.model || 'claude-opus-5-5';
+  const params = {model, max_tokens:maxTokens, output_config:{effort:'medium', format:{type:'json_schema', schema}}, messages:[{role:'user', content}]};
+  let res;
+  const canFallback = model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5';
+  try {
+    res = canFallback
+      ? await client.beta.messages.create({...params, betas:['server-side-fallback-2026-07-01'], fallbacks:'default'})
+      : await client.messages.create(params);
+  } catch(e){ throw friendlyError(e); }
+  if (res.stop_reason === 'refusal') throw new Error('AIがこの依頼の処理を辞退しました。手入力してください。');
+  if (res.stop_reason === 'max_tokens') throw new Error('AIの応答が途中で切れました。もう一度お試しください。');
+  const txt = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  try { return JSON.parse(txt); } catch(e){ throw new Error('AIの応答を解析できませんでした'); }
+}
+function friendlyError(e){
+  const st = e && e.status;
+  if (st === 401) return new Error('APIキーが正しくありません(401)');
+  if (st === 403) return new Error('このAPIキーでは利用できません(403)');
+  if (st === 404) return new Error('選択したモデルが利用できません(404)。会社設定でモデルを変更してください');
+  if (st === 413) return new Error('ファイルが大きすぎます(413)。ページ数を減らすか画像で読み込んでください');
+  if (st === 429) return new Error('利用上限に達しました(429)。しばらく待ってから再度お試しください');
+  if (st >= 500) return new Error(`Anthropic側で一時的なエラーが発生しました(${st})。時間をおいて再度お試しください`);
+  if (st === 400) return new Error('リクエストが受け付けられませんでした(400):' + (e.message || ''));
+  return new Error((e && e.message) || 'ネットワークエラー(インターネット接続を確認してください)');
+}
+
+async function applyExtraction(r, opts = {}){
+  const p = F.prop; const got = [], miss = [];
+  const set = (k, val, label) => { if (isBlank(val) || val === '') { p[k] = isBlank(p[k]) ? (FIELDS.find(f => f[0] === k)[2] === 'num' ? null : '') : p[k]; miss.push(label); } else { p[k] = val; got.push(label); } };
+  set('mansion', r.mansion_name, 'マンション名'); set('room', r.room_number && String(r.room_number).replace(/号室$/, ''), '部屋番号');
+  set('floor', r.floor, '所在階'); set('layout', r.layout, '間取り'); set('area', r.area_sqm, '専有面積'); set('ldk', r.ldk_jo, 'LDK帖数');
+  set('balcony', r.balcony_sqm, 'バルコニー面積'); set('direction', r.direction, '向き'); set('price', r.price_man_yen, '価格');
+  set('kanri', r.management_fee_yen, '管理費'); set('shuzen', r.repair_reserve_yen, '修繕積立金'); set('built', r.built, '築年月');
+  set('units', r.total_units, '総戸数'); set('status', r.status, '現況'); set('delivery', r.delivery, '引渡し時期');
+  if (r.renovation_items && r.renovation_items.length){ F.reno = r.renovation_items.slice(0, 8); got.push('リノベーション内容'); } else miss.push('リノベーション内容');
+  let fpMsg = '';
+  const fp = r.floorplan;
+  if (opts.keepFloorplan) fpMsg = '間取り図はフォルダ内の間取り画像を使っています。';
+  else if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
+    const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
+    zuPageIdx = pi; showZuPages();
+    const pad = fp.exact ? 0 : 0.012;
+    await cropFloorplan(pi, Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
+    if (fp.exact) F.floorplan = await trimWhite(F.floorplan, true);
+    drawRectNorm(Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
+    fpMsg = '間取り図を切り出しました(範囲がずれていれば図面上をドラッグして選び直してください)。';
+  } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
+  if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.subTail = F.copyOptions[0].subTail || ''; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
+  touch(); syncInputs(); render();
+  return `<b>読み取り完了</b>${opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`;
+}
+
+/* manual crop on drawing */
+let cropSel = null, cropDrag = null;
+const cropBox = $('#cropBox');
+function drawRectNorm(x, y, w, h){ const r = $('#cropRect'); r.hidden = false; r.style.left = x*100 + '%'; r.style.top = y*100 + '%'; r.style.width = w*100 + '%'; r.style.height = h*100 + '%'; cropSel = {x, y, w, h}; $('#btnCropApply').disabled = false; }
+cropBox.addEventListener('mousedown', e => { const b = $('#cropImg').getBoundingClientRect(); cropDrag = {x:(e.clientX - b.left)/b.width, y:(e.clientY - b.top)/b.height}; e.preventDefault(); });
+window.addEventListener('mousemove', e => { if (!cropDrag) return; const b = $('#cropImg').getBoundingClientRect();
+  const x2 = Math.max(0, Math.min(1, (e.clientX - b.left)/b.width)), y2 = Math.max(0, Math.min(1, (e.clientY - b.top)/b.height));
+  drawRectNorm(Math.min(cropDrag.x, x2), Math.min(cropDrag.y, y2), Math.abs(x2 - cropDrag.x), Math.abs(y2 - cropDrag.y)); });
+window.addEventListener('mouseup', () => { cropDrag = null; });
+$('#btnCropApply').addEventListener('click', async () => { if (!cropSel || cropSel.w < 0.02 || cropSel.h < 0.02) return toast('範囲が小さすぎます'); await cropFloorplan(zuPageIdx, cropSel.x, cropSel.y, cropSel.w, cropSel.h); touch(); render(); toast('間取り図を更新しました'); });
+// 切り出す範囲に、出力サイズより粗い画像(元の画素数が少ない画像)が大きく入っているか
+async function lowResImageIn(pg, x, y, w, h, c){
+  try {
+    const ops = await pg.getOperatorList(); const vp0 = pg.getViewport({scale:1});
+    for (let i = 0; i < ops.fnArray.length; i++){
+      if (ops.fnArray[i] !== pdfjsLib.OPS.paintImageXObject) continue;
+      const o = await new Promise(r => { try { pg.objs.get(ops.argsArray[i][0], r); } catch(e){ r(null); } });
+      if (o && o.width && Math.max(o.width, o.height) < Math.max(c.width, c.height) * 0.6) return true;
+    }
+  } catch(e){ console.error(e); }
+  return false;
+}
+// アンシャープマスク:ぼかした画像との差を足して輪郭を立たせ、うすい地色は白にそろえる
+function sharpenCanvas(c, radius){
+  const ctx = c.getContext('2d'), W = c.width, H = c.height;
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const bx = b.getContext('2d'); bx.filter = `blur(${radius}px)`; bx.drawImage(c, 0, 0);
+  const src = ctx.getImageData(0, 0, W, H), bl = bx.getImageData(0, 0, W, H).data, d = src.data, amt = 1.1;
+  for (let i = 0; i < d.length; i += 4){
+    for (let k = 0; k < 3; k++){
+      let v = d[i + k] + amt * (d[i + k] - bl[i + k]);
+      v = (v - 12) * 1.08;   // 少しだけコントラストを上げる
+      d[i + k] = v > 243 ? 255 : v < 0 ? 0 : v;
+    }
+  }
+  ctx.putImageData(src, 0, 0);
+}
+async function cropFloorplan(pi, x, y, w, h){
+  // PDFなら、選んだ範囲だけを高い解像度で描き直す(ページ全体の画像から切り抜くより、線や文字がくっきりする)
+  if (zuPdfBuf){
+    try {
+      const pdf = await pdfjsLib.getDocument({data: new Uint8Array(zuPdfBuf.slice(0))}).promise;
+      const pg = await pdf.getPage(pi + 1); const vp0 = pg.getViewport({scale:1});
+      const scale = Math.min(12, 2400 / Math.max(w * vp0.width, h * vp0.height));   // 切り出す範囲の長い辺が約2400pxになる倍率
+      const vp = pg.getViewport({scale});
+      const c = document.createElement('canvas'); c.width = Math.round(w * vp.width); c.height = Math.round(h * vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, -x * vp.width, -y * vp.height]}).promise;
+      // 図面に貼られた間取り画像そのものが小さい(粗い)ときは、拡大でぼやけた線と文字をくっきりさせる
+      if (await lowResImageIn(pg, x, y, w, h, c)) sharpenCanvas(c, Math.max(1.5, Math.min(4, c.width / 600)));
+      F.floorplan = c.toDataURL('image/png'); showFpPrev(); return;
+    } catch(e){ console.error(e); }
+  }
+  const img = await loadImg(zuPages[pi]);
+  const sx = x*img.width, sy = y*img.height, sw = w*img.width, sh = h*img.height;
+  const s = Math.min(1, 2400 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw*s); c.height = Math.round(sh*s);
+  c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  F.floorplan = c.toDataURL('image/png'); showFpPrev();
+}
+function showFpPrev(){ $('#fpPrev').innerHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}">` : '<span class="hint">未設定</span>'; }
+$('#btnFpUpload').addEventListener('click', () => $('#fileFp').click());
+$('#fileFp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; F.floorplan = await shrinkImage(await readFile(f), 1400, 'image/png'); e.target.value = ''; showFpPrev(); touch(); render(); });
+
+/* ================= copy generation ================= */
+const RENO_COPY = {angle:'フルリノベーション済み', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'};
+const SIMPLE_COPY = {angle:'同じマンションの売り物件', sub:'同じマンション', subTail:'の', main:'お部屋が売りに出ました'};
+// チラシの種類を切り替えたら、見出しも種類に合ったものにする(リフォームなしの物件に「リノベーション済み」と出さない)
+$('#styleSel').addEventListener('change', () => {
+  const c = F.copy, simple = F.style === 'simple';
+  const isReno = /リノベ|リフォーム/.test((c.sub || '') + (c.main || ''));
+  const isSimpleDefault = c.sub === SIMPLE_COPY.sub && c.main === SIMPLE_COPY.main;
+  const to = simple && isReno ? SIMPLE_COPY : !simple && isSimpleDefault ? RENO_COPY : null;
+  if (to) Object.assign(F.copy, {sub:to.sub, subTail:to.subTail, main:to.main});
+  F.copyOptions = genCopyLocal(); renderCopyOpts(); syncInputs(); touch(); render();
+  if (to) toast(`見出しを「${to.sub}${to.subTail}${to.main}」に変えました(⑤コピーで変更できます)`);
+});
+function genCopyLocal(){
+  const p = F.prop; const reno = F.style !== 'simple' && (F.reno.length > 0 || /リノベ|リフォーム/.test(F.renoTitle + F.reno.join('')));
+  const lay = p.layout || '', fl = isBlank(p.floor) ? '' : p.floor + '階', dir = p.direction ? (p.direction.replace(/向き$/, '') + '向き') : '';
+  const area = isBlank(p.area) ? '' : fmt(p.area, 2) + '㎡';
+  // 見出しは横幅いっぱいに大きく出す。価格より大きな文字のまま収まる長さ:1行目(緑)9文字まで、2行目11文字まで
+  const opts = [];
+  opts.push(reno ? RENO_COPY : SIMPLE_COPY);
+  opts.push(reno ?{angle:'リフォーム済みの安心感', sub:'リフォーム済み', subTail:'の', main:'物件に住み替えませんか？'}
+                 : {angle:'同じマンション内での住み替え', sub:'同じマンション', subTail:'で', main:'住み替えませんか？'});
+  opts.push({angle:'ご親族の近居', sub:'ご家族の近く', subTail:'に', main:'もうひと部屋いかがですか？'});
+  opts.push(lay && fl ? {angle:'お部屋の特徴', sub:`${fl}・${lay}`.slice(0, 9), subTail:'が', main:'売りに出ました'}
+                      : {angle:'住み慣れた環境', sub:'住み慣れた', subTail:'この場所で', main:'新しい暮らしを始めませんか'});
+  return opts;
+}
+function renderCopyOpts(){
+  $('#copyOpts').innerHTML = (F.copyOptions || []).map((o, i) => `<div class="opt" data-i="${i}"><div class="s">${esc(o.sub)}<small>${esc(o.subTail || '')}</small></div><div class="m">${esc(o.main)}</div><div class="k">切り口:${esc(o.angle || '')}</div></div>`).join('');
+}
+$('#copyOpts').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; const c = F.copyOptions[+o.dataset.i]; F.copy.sub = c.sub; F.copy.subTail = c.subTail || ''; F.copy.main = c.main; touch(); syncInputs(); render(); toast('コピーを反映しました'); });
+$('#btnGenCopy').addEventListener('click', () => { F.copyOptions = genCopyLocal(); renderCopyOpts(); touch(); });
+$('#btnGenCopyAI').addEventListener('click', async () => {
+  const btn = $('#btnGenCopyAI'); btn.disabled = true; btn.textContent = '生成中…';
+  try {
+    const p = F.prop;
+    const facts = {マンション名:p.mansion, 部屋:p.room, 所在階:p.floor, 間取り:p.layout, 専有面積:p.area, LDK帖:p.ldk, 向き:p.direction, 価格万円:p.price, 築年月:p.built, リノベ内容:F.style === 'simple' ? 'なし(リフォームされていない物件。リノベ・リフォームに触れない見出しにする)' : F.reno};
+    const prompt = `マンション1棟の全住戸ポストに配る「棟内チラシ」のキャッチコピー案を3つ作ってください。読み手は同じマンションの住民です。
+物件情報:${JSON.stringify(facts)}
+条件:
+- 3案はそれぞれ別の切り口にする。切り口の候補:「同じマンション内での住み替え」「ご親族の近居」「リノベーション済みの安心感」(リノベ内容が空なら別の切り口に)。
+- チラシ上部の大きな2行の見出しにする。見出しは価格よりも大きく目立たせる。sub(1行目・緑の大きな文字)は全角9文字以内、subTail(1行目の後ろに小さく付く助詞など)は全角2文字以内(不要なら空)、sub+subTailで9文字以内、main(2行目)は全角11文字以内。句読点込み。例:sub「フルリノベーション」subTail「」main「済みのお部屋が出ました」
+- 「最高」「格安」「日本一」「完璧」「絶対」「抜群」「完全」「万全」「厳選」など、不動産の表示に関する公正競争規約で使用が制限される言葉や、根拠のない最上級表現は使わない。
+- 物件情報にない事実(眺望、日当たり、駅距離など)は書かない。
+- angle には切り口を短く書く。`;
+    const schema = {type:'object', additionalProperties:false, properties:{options:{type:'array', items:{type:'object', additionalProperties:false, properties:{angle:{type:'string'}, sub:{type:'string'}, subTail:{type:'string'}, main:{type:'string'}}, required:['angle','sub','subTail','main']}}}, required:['options']};
+    const r = await callClaude([{type:'text', text:prompt}], schema, 4000);
+    F.copyOptions = (r.options || []).slice(0, 3); renderCopyOpts(); touch();
+  } catch(err){ toast('コピー生成に失敗:' + err.message, 4500); }
+  btn.disabled = false; btn.textContent = 'AIで3案を作る';
+});
+
+/* ================= payment ================= */
+$('#btnCalc').addEventListener('click', () => {
+  const {loan, rate, years} = F.pay;
+  if (isBlank(loan) || isBlank(rate) || isBlank(years)) return toast('借入額・金利・返済期間を入力してください');
+  const P = loan * 10000, r = rate / 100 / 12, n = years * 12;
+  const m = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  F.pay.monthly = Math.ceil(m / 1000) / 10; // 万円, 0.1万円単位で切り上げ
+  touch(); syncInputs(); render(); toast(`月々 約${F.pay.monthly}万円(${fmt(Math.round(m))}円)`);
+});
+
+/* ================= checks (公正競争規約・表示ルール) ================= */
+const NG_WORDS = {
+  '最高級':['上質な','グレード感のある'], '最高':['充実した','上質な'], '最上':['上質な'], '最適':['ぴったりの'], '最安':['お求めやすい'],
+  '格安':['お求めやすい','手の届きやすい'], '激安':['お求めやすい'], '破格':['お求めやすい'], '買得':['お求めやすい'], 'お買い得':['お求めやすい'],
+  '日本一':['(客観的な根拠を示す具体的な表現に)'], 'ナンバーワン':['(根拠を示す具体的な表現に)'], 'No.1':['(根拠を示す具体的な表現に)'], '業界初':['(根拠を示す具体的な表現に)'],
+  '完璧':['行き届いた','しっかりとした'], '完全':['しっかりとした'], '万全':['充実した'], '絶対':['きっと'], '抜群':['良好な'],
+  '特選':['おすすめの'], '厳選':['おすすめの'], '一流':['定評のある'], '超一流':['定評のある'], '掘出物':['おすすめのお部屋'], '掘り出し物':['おすすめのお部屋'],
+  '当社だけ':['当社取扱いの'], '地域最高':['(具体的な表現に)']
+};
+function ngHits(){
+  const fields = [['copy.sub','見出し1行目'],['copy.subTail','見出し1行目の後ろ'],['copy.main','見出し2行目'],['copy.label','リボンの文字'],['seiyaku.note','成約事例の補足'],['renoTitle','リフォーム内容の見出し']];
+  const list = fields.map(([p, n]) => [p, n, getPath(F, p) || '']).concat(F.reno.map((r, i) => [`reno.${i}`, `リノベ項目${i+1}`, r]));
+  const keys = Object.keys(NG_WORDS).sort((a, b) => b.length - a.length);
+  const hits = [];
+  list.forEach(([p, n, t]) => { let rest = t; keys.forEach(k => { if (rest.includes(k)){ hits.push({path:p, name:n, word:k, alt:NG_WORDS[k]}); rest = rest.split(k).join('\u0000'); } }); });
+  return hits;
+}
+let lastChecks = [];
+function runChecks(){
+  const p = F.prop, s = co(), out = [];
+  const add = (lv, msg, fix, tab) => out.push({lv, msg, fix, tab});
+  // 公正競争規約に基づく必須表示
+  if (!F.torihiki) add('err', '取引態様(売主/媒介/代理)が未選択です。', null, 't2');
+  if (!s.license) add('err', '宅地建物取引業者免許番号が未登録です(会社設定)。', 'settings');
+  if (isBlank(p.price)) add('err', '価格が未入力です。', null, 't2');
+  if (!F.expiry) add('err', '広告有効期限が未設定です。', null, 't2');
+  else if (F.expiry < todayISO()) add('err', `広告有効期限(${jpDate(F.expiry)})が過ぎています。`, null, 't2');
+  if (isBlank(p.layout) || isBlank(p.area)) add('warn', '主役物件の間取り・専有面積が未入力です(PDF出力時にも警告します)。', null, 't2');
+  const brn = BRANCHES[F.branch] || BRANCHES.osaka;
+  if (!s.company || !s.tel) add('warn', `会社名・${brn}の電話番号が未登録です(会社設定)。`, 'settings');
+  if (!s.address) add('warn', `${brn}の住所が未登録です(会社設定)。`, 'settings');
+  if (!s.qrUrl) add('info', '資料請求用URLが未登録のためQRコードが表示されません。', 'settings');
+  // お支払い例
+  if (F.pay.show){
+    const lack = [['loan','借入額'],['down','頭金'],['rate','金利'],['years','返済期間'],['monthly','月々の金額']].filter(([k]) => isBlank(F.pay[k])).map(x => x[1]);
+    if (lack.length) add('err', `月々のお支払い例を表示する場合は借入条件が必須です(未入力:${lack.join('・')})。`, null, 't4');
+  }
+  // その他の未入力
+  const others = FIELDS.filter(([k]) => !['price','layout','area'].includes(k) && isBlank(p[k])).map(f => f[1].replace(/\(.*\)/, ''));
+  if (others.length) add('warn', `未入力の物件項目があります(チラシに仮表示が入ります):${others.join('、')}`, null, 't2');
+  const sy = F.seiyaku; if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
+  const empty = F.style === 'simple' ? 0 : F.slots.filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
+  if (!F.floorplan) add('warn', '間取り図が未設定です。', null, 't1');
+  if (!F.copy.sub || !F.copy.main) add('warn', 'キャッチコピーが未入力です。', null, 't5');
+  // 使用制限語
+  ngHits().forEach(h => add('err', `${h.name}に使用が制限される言葉「${h.word}」があります。言い換え案:${h.alt.join(' / ')}`, {ng:h}));
+  // レイアウト
+  if (layoutInfo.infoOverflow || layoutInfo.pageOverflow || layoutInfo.fitFail.length) add('err', 'レイアウトがA4に収まっていません。プレビュー上部の警告を確認してください。');
+  if (layoutInfo.renoTotal > layoutInfo.renoShown) add('info', `リノベーション項目は${layoutInfo.renoTotal}件中${layoutInfo.renoShown}件を表示しています。`, null, 't2');
+  { const c = F.copy, n1 = (c.sub || '').length + (c.subTail || '').length * 0.7, n2 = (c.main || '').length;
+    if (n1 > 9.5 || n2 > 11.5) add('warn', `見出しが長いため文字が価格より小さくなり、目立ちにくくなっています。1行目は9文字、2行目は11文字くらいまでがおすすめです(今:1行目${(c.sub || '').length + (c.subTail || '').length}文字・2行目${n2}文字)。`, null, 't5'); }
+  if (layoutInfo.photoH < (layoutInfo.baseH || PHOTO_H)) add('info', `A4に収めるため${layoutInfo.rowName || '写真の段'}を${layoutInfo.photoH}pxに下げています。`);
+  if (!out.some(o => o.lv !== 'info')) add('ok', '必須表示・表現ルールのチェックはすべてOKです。');
+  lastChecks = out;
+  // chip & tab dots
+  const ne = out.filter(o => o.lv === 'err').length, nw = out.filter(o => o.lv === 'warn').length;
+  const chip = $('#checkChip'); chip.className = 'chip ' + (ne ? 'err' : nw ? 'warn' : 'ok');
+  chip.textContent = ne ? `要修正 ${ne}件` + (nw ? `・注意 ${nw}件` : '') : nw ? `注意 ${nw}件` : 'チェック OK';
+  $$('#tabs button').forEach(b => { const t = b.dataset.tab; const lv = out.filter(o => o.tab === t).map(o => o.lv); b.querySelector('.dot')?.remove();
+    if (lv.includes('err') || lv.includes('warn')) b.insertAdjacentHTML('beforeend', `<span class="dot ${lv.includes('err') ? 'err' : ''}"></span>`); });
+  const icon = {err:'!', warn:'△', info:'i', ok:'✓'};
+  $('#checkList').innerHTML = out.map((o, i) => `<li class="${o.lv}"><span class="ic">${icon[o.lv]}</span><span>${esc(o.msg)}</span>${o.fix && o.fix.ng ? `<button class="small" data-fix="${i}">「${esc(o.fix.ng.alt[0])}」に置換</button>` : o.fix === 'settings' ? `<button class="small" data-fix="${i}">設定を開く</button>` : o.tab ? `<button class="small" data-fix="${i}">入力へ</button>` : ''}</li>`).join('');
+}
+$('#checkList').addEventListener('click', e => {
+  const b = e.target.closest('[data-fix]'); if (!b) return; const o = lastChecks[+b.dataset.fix];
+  if (o.fix && o.fix.ng){ const h = o.fix.ng; const alt = h.alt[0].startsWith('(') ? '' : h.alt[0];
+    if (h.path.startsWith('reno.')){ const i = +h.path.split('.')[1]; F.reno[i] = F.reno[i].split(h.word).join(alt); } else setPath(F, h.path, (getPath(F, h.path) || '').split(h.word).join(alt));
+    touch(); syncInputs(); render(); toast('置き換えました。文章が自然か確認してください'); return; }
+  if (o.fix === 'settings') return openSettings();
+  if (o.tab) showTab(o.tab);
+});
+$('#checkChip').addEventListener('click', () => showTab('t6'));
+
+/* ================= save / load ================= */
+function flyerTitle(f){ const p = f.prop; return [p.mansion || '(マンション名未入力)', p.room ? p.room + '号室' : ''].filter(Boolean).join(' '); }
+let saveTimer = null;
+function touch(){ F.updatedAt = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
+async function saveNow(){ try { await DB.put(clone(F)); LS.set('tonai-last', F.id); } catch(e){ console.error(e); toast('保存に失敗しました:' + e.message); } }
+async function openFlyer(id){ const f = await DB.get(id); if (!f) return toast('チラシが見つかりません'); F = Object.assign(newFlyer(), f); LS.set('tonai-last', F.id); refreshAll(); }
+function refreshAll(){ zuPages = []; showZuPages(); $('#zuStatus').className = 'status'; showFpPrev(); syncInputs(); renderPhotoPanel(); renderCopyOpts(); render(); }
+async function renderList(){
+  const all = (await DB.all()).sort((a, b) => b.updatedAt - a.updatedAt);
+  $('#listBody').innerHTML = all.map(f => `<tr><td><b>${esc(flyerTitle(f))}</b>${f.id === F.id ? ' <span class="hint">(編集中)</span>' : ''}</td><td>${isBlank(f.prop.price) ? '-' : fmtMan(f.prop.price) + '万円'}</td><td>${new Date(f.updatedAt).toLocaleString('ja-JP')}</td>
+    <td style="white-space:nowrap"><button class="small" data-act="open" data-id="${f.id}">開く</button> <button class="small" data-act="dup" data-id="${f.id}">複製</button> <button class="small" data-act="same" data-id="${f.id}">同じマンションで新規</button> <button class="small" data-act="del" data-id="${f.id}">削除</button></td></tr>`).join('') || '<tr><td colspan="4" class="hint">保存されたチラシはありません。</td></tr>';
+}
+function duplicate(src, sameBuildingOnly){
+  const d = Object.assign(clone(src), {id:uid(), createdAt:Date.now(), updatedAt:Date.now()});
+  if (sameBuildingOnly){
+    const keep = {mansion:src.prop.mansion, built:src.prop.built, units:src.prop.units};
+    d.prop = Object.assign(newFlyer().prop, keep); d.reno = []; d.photos = []; d.slots = [null, null, null, null, null]; d.floorplan = ''; d.pay = newFlyer().pay; d.copyOptions = [];
+  }
+  d.expiry = endOfMonth();
+  return d;
+}
+$('#listBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'open'){ await openFlyer(id); closeModals(); }
+  else if (act === 'dup' || act === 'same'){ const src = await DB.get(id); F = duplicate(src, act === 'same'); await saveNow(); refreshAll(); closeModals(); toast(act === 'same' ? '同じマンションの新しいチラシを作りました' : '複製しました'); }
+  else if (act === 'del'){ if (!confirm('このチラシを削除します。元に戻せません。よろしいですか?')) return; await DB.del(id); if (id === F.id){ F = newFlyer(); refreshAll(); } renderList(); }
+});
+$('#btnList').addEventListener('click', async () => { await saveNow(); await renderList(); $('#mList').classList.add('show'); });
+$('#btnNew').addEventListener('click', async () => { await saveNow(); F = newFlyer(); refreshAll(); toast('新しいチラシを作成しました'); });
+$('#btnDup').addEventListener('click', async () => { await saveNow(); F = duplicate(F, false); await saveNow(); refreshAll(); toast('複製しました(保存一覧から元のチラシも開けます)'); });
+
+/* ================= settings ================= */
+function openSettings(){
+  $$('[data-set]').forEach(el => el.value = settings[el.dataset.set] || '');
+  const lg = logoSrc(settings);
+  $('#logoPrev').innerHTML = lg ? `<img src="${imgURL(lg)}" style="max-width:100%;max-height:100%">` : '<span class="hint">なし</span>';
+  buildSwatches(); $('#mSettings').classList.add('show');
+}
+function buildSwatches(){
+  const mk = (box, list, key) => { $(box).innerHTML = list.map(c => `<span class="sw ${settings[key].toUpperCase() === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></span>`).join('') + `<input type="color" value="${settings[key]}" data-key="${key}" title="その他の色">`;
+    $(box).onclick = e => { const s = e.target.closest('.sw'); if (s){ settings[key] = s.dataset.c; saveSettings(); buildSwatches(); } };
+    $(box).querySelector('input').oninput = e => { settings[key] = e.target.value.toUpperCase(); saveSettings(); }; };
+  mk('#swMain', MAIN_COLORS, 'mainColor'); mk('#swAccent', ACCENT_COLORS, 'accentColor');
+}
+function saveSettings(){ LS.set('tonai-settings', settings); applyColors(); render(); }
+$$('[data-set]').forEach(el => el.addEventListener('input', () => { settings[el.dataset.set] = el.value.trim(); saveSettings(); }));
+$('#btnLogo').addEventListener('click', () => $('#fileLogo').click());
+$('#fileLogo').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; settings.logo = await shrinkImage(await readFile(f), 480, 'image/png'); e.target.value = ''; saveSettings(); openSettings(); });
+$('#btnLogoDel').addEventListener('click', () => { settings.logo = 'none'; saveSettings(); openSettings(); });
+$('#btnLogoStd').addEventListener('click', () => { settings.logo = ''; saveSettings(); openSettings(); });
+$('#btnSettings').addEventListener('click', openSettings);
+function closeModals(){ $$('.modal').forEach(m => m.classList.remove('show')); }
+$$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+/* ================= print / pdf ================= */
+function preflight(){
+  const p = F.prop;
+  if (isBlank(p.layout) || isBlank(p.area)){ if (!confirm('主役物件の「間取り」または「専有面積」が未入力です。\nチラシには仮表示([○LDK] など)のまま出力されます。このまま出力しますか?')) return false; }
+  const errs = lastChecks.filter(o => o.lv === 'err');
+  if (errs.length && !confirm('次の項目を修正してください:\n\n・' + errs.map(e => e.msg).join('\n・') + '\n\nこのまま出力しますか?')) return false;
+  return true;
+}
+function doPrint(asPdf){
+  render();
+  if (!preflight()) return;
+  const pa = $('#printArea'); pa.innerHTML = '';
+  const clone = $('#page').cloneNode(true); clone.removeAttribute('id');
+  clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+  pa.appendChild(clone);
+  const old = document.title;
+  document.title = `棟内チラシ_${(F.prop.mansion || '').replace(/[\\/:*?"<>|]/g, '')}${F.prop.room ? '_' + F.prop.room : ''}`;
+  if (asPdf) toast('印刷画面の「送信先(プリンター)」で「PDFに保存」を選んでください', 5000);
+  setTimeout(() => { window.print(); document.title = old; }, asPdf ? 400 : 50);
+}
+$('#btnPrint').addEventListener('click', () => doPrint(false));
+$('#btnPdf').addEventListener('click', () => doPrint(true));
+
+/* ================= sample ================= */
+$('#btnSample').addEventListener('click', () => {
+  Object.assign(F.prop, {mansion:'グランシティ桜ヶ丘', room:'502', floor:5, layout:'3LDK', area:72.45, ldk:18.2, balcony:10.8, direction:'南', price:4980, kanri:15800, shuzen:12400, built:'2004年9月', units:86, status:'空室', delivery:'即時'});
+  F.reno = ['システムキッチン新規交換', 'ユニットバス新規交換', '温水洗浄便座付トイレ', '全室フローリング張替え', 'クロス全面張替え', '給湯器交換(2025年)'];
+  F.torihiki = '媒介';
+  Object.assign(F.seiyaku, {layout:'4LDK', area:104.24, floor:3, price:6380});
+  Object.assign(F.pay, {show:true, loan:4480, down:500, rate:0.8, years:35, rateType:'変動金利'});
+  const P = 4480*10000, r = 0.008/12, n = 420; F.pay.monthly = Math.ceil(P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1)/1000)/10;
+  F.copyOptions = genCopyLocal();
+  touch(); syncInputs(); renderCopyOpts(); render(); toast('サンプル値を入れました');
+});
+
+/* ================= init ================= */
+(async function init(){
+  buildPropFields(); applyColors();
+  const last = LS.get('tonai-last', null);
+  if (last){ try { const f = await DB.get(last); if (f) F = Object.assign(newFlyer(), f); } catch(e){} }
+  refreshAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+  window.addEventListener('resize', applyZoom);
+  $('#zoom').addEventListener('change', applyZoom);
+})();
+</script>
+</body>
+</html>
