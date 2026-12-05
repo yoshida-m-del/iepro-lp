@@ -308,6 +308,9 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .sy-h{line-height:1.15}
 .sy-l{margin-top:0;line-height:1;align-items:baseline}
 .sy-l .sp,.sy-l .p,.sy-l .nt{line-height:1}
+/* 価格の上のマンション名 */
+.mname{font-size:24px;font-weight:900;color:var(--main);line-height:30px;height:30px;white-space:nowrap;overflow:hidden;flex-shrink:0;letter-spacing:.02em}
+.pr{height:170px}
 /* 写真なし版:左に大きな間取り図、右に価格と物件の詳しい情報 */
 .simple{display:flex;gap:18px;height:600px}
 .simple .fp{width:380px;height:100%}
@@ -694,7 +697,8 @@ function flyerHTML(){
   // 写真なし版(リフォームなしの物件向け):写真とリフォーム内容の代わりに、大きな間取り図と物件の詳しい情報を載せる
   const simple = F.style === 'simple';
   const fpHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}" alt="間取り図">` : '<span class="empty">間取り図を設定</span>';
-  const priceHTML = `<div class="price" id="fitPrice">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
+  const priceHTML = `<div class="mname" id="fitMn">${ed('prop.mansion', p.mansion, PH.mansion)}</div>
+      <div class="price" id="fitPrice">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), PH.price, {num:1, cls:'num'})}<span class="unit">万円</span></div>
       <div class="pl2"><span class="pill">${ed('prop.room', roomTxt, PH.room)}</span><span class="spc" id="fitSpc">${ed('prop.layout', p.layout, PH.layout)}・${ed('prop.area', isBlank(p.area) ? null : fmt(p.area, 2), PH.area, {num:1})}㎡・${ed('prop.floor', p.floor, PH.floor, {num:1})}階</span></div>
       ${pay.show ? `<div class="pay" data-goto="tab:t4">月々 約<b>${isBlank(pay.monthly) ? '[○.○]' : esc(pay.monthly)}</b>万円※</div>` : ''}`;
   const specRows = simple ? [
@@ -776,7 +780,7 @@ function qrTarget(){
   const params = new URLSearchParams();
   if (F.prop.mansion) params.set('b', F.prop.mansion);
   if (F.prop.room) params.set('r', String(F.prop.room).replace(/号室$/, ''));
-  if (F.branch === 'tokyo') params.set('src', '棟内チラシ(東京支店)');   // 問い合わせの記録・通知メールの「流入元」に東京支店と出す
+  if (F.branch === 'tokyo'){ params.set('src', '棟内チラシ(東京支店)'); params.set('br', 'tokyo'); }   // 流入元に東京支店と出し、フォームの電話番号・住所を東京支店にする
   const qs = params.toString(); if (!qs) return base;
   return base + (base.includes('?') ? '&' : '?') + qs;
 }
@@ -808,6 +812,7 @@ function layoutPass(){
   if (!fitText(host.querySelector('#fitMain'), 64, 22)) info.fitFail.push('見出し2行目');
   if (!fitText(host.querySelector('#fitPrice'), 72, 40)) info.fitFail.push('価格');
   fitText(host.querySelector('#fitSpc'), 19, 12);
+  fitText(host.querySelector('#fitMn'), 24, 12);
   fitText(host.querySelector('#fitSy'), 26, 14);
   ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
   // リフォーム内容は全部の項目を同じ文字の大きさにそろえる(いちばん長い項目に合わせる)
