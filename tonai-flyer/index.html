@@ -1208,7 +1208,7 @@ async function importFolder(list){
   // AI(図面の読み取り・写真選び)は同時に進める
   zuStatus(`<span class="spinner"></span>${settings.apiKey ? 'AIが販売図面を読み取り、チラシに載せる写真を選んでいます(1分ほどかかります)…' : '販売図面の文字を読み取っています…'}`);
   const tasks = [];
-  if (drawing) tasks.push(handleZu(drawing.file, {keepFloorplan: !!fpFile, quiet: true}).then(m => lines.push(`販売図面「${esc(baseName(drawing))}」:<br>${m}`)));
+  if (drawing) tasks.push(handleZu(drawing.file, {keepFloorplan: !!fpFile, keepPhotos: F.photos.length > 0, quiet: true}).then(m => lines.push(`販売図面「${esc(baseName(drawing))}」:<br>${m}`)));
   else lines.push('<span style="color:#7A5B00">販売図面(PDF)が見つからなかったため、物件情報は②物件タブで入力してください。</span>');
   if (F.photos.length > 4 && settings.apiKey){
     tasks.push(aiPickPhotos()
@@ -1592,9 +1592,26 @@ async function applyExtraction(r, opts = {}){
     drawRectNorm(Math.max(0, fp.x - pad), Math.max(0, fp.y - pad), Math.min(1, fp.w + pad*2), Math.min(1, fp.h + pad*2));
     fpMsg = '間取り図を切り出しました(範囲がずれていれば図面上をドラッグして選び直してください)。';
   } else fpMsg = '間取り図の範囲を特定できませんでした。図面上をドラッグして選んでください。';
+  // 図面PDFに貼られた写真を取り出して、空いている写真枠に入れる(フォルダに写真があるときはそちらを使う)
+  let phMsg = '';
+  if (zuPdfBuf && !opts.keepPhotos){
+    try {
+      const got = await extractPdfPhotos(zuPdfBuf, fp && fp.found && !opts.keepFloorplan ? fp : null);
+      if (got.length){
+        const oldIds = new Set(F.photos.filter(x => x.fromPdf).map(x => x.id));   // 前に図面から入れた写真は入れ替える
+        F.photos = F.photos.filter(x => !x.fromPdf); F.slots = F.slots.map(id => oldIds.has(id) ? null : id);
+        const added = got.map((g, i) => ({id:uid(), data:g.data, name:'図面の写真' + (i + 1), w:g.w, h:g.h, fromPdf:true}));
+        F.photos.push(...added);
+        const free = added.slice(), open = i => !F.slots[i] || !F.photos.find(x => x.id === F.slots[i]);
+        if (open(0)){ const k = free.findIndex(x => x.w >= x.h); if (k >= 0) F.slots[0] = free.splice(k, 1)[0].id; }
+        for (let i = 0; i < F.slots.length && free.length; i++) if (open(i)) F.slots[i] = free.shift().id;
+        phMsg = `図面から写真を${added.length}枚取り出して、写真枠に入れました(入れ替えは③写真タブで)。`;
+      } else phMsg = '図面の中に、チラシに使えそうな写真は見つかりませんでした。';
+    } catch(e){ console.error(e); }
+  }
   if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.subTail = F.copyOptions[0].subTail || ''; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
-  touch(); syncInputs(); render();
-  return `<b>読み取り完了</b>${opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>内容を必ず図面と照らし合わせて確認してください。`;
+  touch(); syncInputs(); renderPhotoPanel(); render();
+  return `<b>読み取り完了</b>${opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>${phMsg ? phMsg + '<br>' : ''}内容を必ず図面と照らし合わせて確認してください。`;
 }
 
 /* manual crop on drawing */
@@ -1633,6 +1650,69 @@ function sharpenCanvas(c, radius){
     }
   }
   ctx.putImageData(src, 0, 0);
+}
+// 図面PDFに貼られた写真の位置を調べて、1枚ずつ高い解像度で切り出す。
+// 間取り図・ロゴ・QRコード・地図・帯の飾りなど、写真でないものはできるだけ除く。
+async function extractPdfPhotos(buf, fp){
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const O = pdfjsLib.OPS, out = [];
+  const mul = (A, B) => [A[0]*B[0] + A[2]*B[1], A[1]*B[0] + A[3]*B[1], A[0]*B[2] + A[2]*B[3], A[1]*B[2] + A[3]*B[3], A[0]*B[4] + A[2]*B[5] + A[4], A[1]*B[4] + A[3]*B[5] + A[5]];
+  for (let pn = 1; pn <= Math.min(pdf.numPages, 2); pn++){
+    const pg = await pdf.getPage(pn), vp1 = pg.getViewport({scale:1}), W = vp1.width, H = vp1.height;
+    const ops = await pg.getOperatorList();
+    let m = [1, 0, 0, 1, 0, 0]; const stack = [], boxes = [];
+    for (let i = 0; i < ops.fnArray.length; i++){
+      const fn = ops.fnArray[i], a = ops.argsArray[i];
+      if (fn === O.save) stack.push(m);
+      else if (fn === O.restore) m = stack.pop() || [1, 0, 0, 1, 0, 0];
+      else if (fn === O.transform) m = mul(m, a);
+      else if (fn === O.paintFormXObjectBegin){ stack.push(m); if (a && a[0]) m = mul(m, a[0]); }
+      else if (fn === O.paintFormXObjectEnd) m = stack.pop() || [1, 0, 0, 1, 0, 0];
+      else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintJpegXObject){
+        const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => vp1.convertToViewportPoint(m[0]*u + m[2]*v + m[4], m[1]*u + m[3]*v + m[5]));
+        const xs = pts.map(q => q[0] / W), ys = pts.map(q => q[1] / H);
+        const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(1, Math.max(...xs)), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(1, Math.max(...ys));
+        if (x1 > x0 && y1 > y0) boxes.push({x:x0, y:y0, w:x1 - x0, h:y1 - y0});
+      }
+    }
+    // 1枚の写真が細い帯に分けて貼られている図面があるので、同じ幅で上下(または同じ高さで左右)に接している画像はつなげて1枚にする
+    const near = (u, v) => Math.abs(u - v) < 0.004, touch = (end, start) => start - end < 0.0013 && start - end > -0.01;   // 帯どうしはすき間なく接している(写真どうしは少し離れている)
+    for (let merged = true; merged; ){
+      merged = false;
+      for (let i = 0; i < boxes.length && !merged; i++) for (let j = 0; j < boxes.length && !merged; j++){
+        if (i === j) continue; const A = boxes[i], B = boxes[j];
+        const vert = near(A.x, B.x) && near(A.w, B.w) && touch(A.y + A.h, B.y), horz = near(A.y, B.y) && near(A.h, B.h) && touch(A.x + A.w, B.x);
+        if (vert || horz){ boxes[i] = {x:Math.min(A.x, B.x), y:Math.min(A.y, B.y), w:vert ? A.w : A.w + B.w, h:vert ? A.h + B.h : A.h}; boxes.splice(j, 1); merged = true; }
+      }
+    }
+    for (const b of boxes){
+      const area = b.w * b.h, ar = (b.w * W) / (b.h * H);
+      if (area < 0.012 || area > 0.45 || ar < 0.45 || ar > 2.4) continue;   // 小さすぎる(ロゴ・QR)、大きすぎる(背景)、細長い(帯)
+      if (fp && (fp.page || 1) === pn){   // 間取り図と重なるものは除く
+        const ix = Math.max(0, Math.min(b.x + b.w, fp.x + fp.w) - Math.max(b.x, fp.x)), iy = Math.max(0, Math.min(b.y + b.h, fp.y + fp.h) - Math.max(b.y, fp.y));
+        if (ix * iy > area * 0.4) continue;
+      }
+      if (out.some(o => o.pn === pn && Math.abs(o.b.x - b.x) < 0.01 && Math.abs(o.b.y - b.y) < 0.01 && Math.abs(o.b.w - b.w) < 0.01)) continue;   // 同じ位置の重複
+      const scale = Math.min(6, 1600 / Math.max(b.w * W, b.h * H)), vp = pg.getViewport({scale});
+      const c = document.createElement('canvas'); c.width = Math.round(b.w * vp.width); c.height = Math.round(b.h * vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, -b.x * vp.width, -b.y * vp.height]}).promise;
+      if (!looksLikePhoto(c)) continue;
+      out.push({pn, b, area, data:c.toDataURL('image/jpeg', 0.88), w:c.width, h:c.height});
+    }
+  }
+  return out.sort((a, b) => b.area - a.area);   // 大きく載っている写真ほど先(メイン写真の候補)
+}
+// 写真かどうか:白い所が多い(間取り図・地図・表)や、色の数が少ない(ロゴ・イラスト)ものは写真とみなさない
+function looksLikePhoto(c){
+  const t = document.createElement('canvas'); t.width = 64; t.height = 64;
+  const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64);
+  const d = x.getImageData(0, 0, 64, 64).data; let white = 0; const colors = new Set();
+  for (let i = 0; i < d.length; i += 4){
+    if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) white++;
+    colors.add((d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4));
+  }
+  return white / 4096 < 0.42 && colors.size >= 60;
 }
 async function cropFloorplan(pi, x, y, w, h){
   // PDFなら、選んだ範囲だけを高い解像度で描き直す(ページ全体の画像から切り抜くより、線や文字がくっきりする)
