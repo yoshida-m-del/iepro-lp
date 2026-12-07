@@ -6,7 +6,7 @@
 <title>棟内チラシ作成</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
@@ -127,7 +127,7 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .toast.show{opacity:1}
 
 /* ===== Flyer (design spec) ===== */
-.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:"Noto Sans JP",sans-serif;color:var(--ink);
+.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;color:var(--ink);
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page *{box-sizing:border-box}
 .inner{position:absolute;left:40px;right:40px;top:40px;bottom:36px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
@@ -342,7 +342,11 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 }
 #printArea{display:none}
 .back-page{width:794px;height:1123px;background:#fff;overflow:hidden}
+.back-page{position:relative}
 .back-page img{display:block;width:100%;height:100%;object-fit:cover}
+/* 裏面の元のQRコードの上に白い台を重ねて、資料請求フォーム(売却査定)のQRに差し替える */
+.back-page .back-qr{position:absolute;left:11.7%;top:77.3%;width:12.9%;aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center}
+.back-page .back-qr img{width:92%;height:92%;object-fit:contain;image-rendering:pixelated}
 @media print{ #printArea .page, #printArea .back-page{break-after:page;page-break-after:always} #printArea .back-page{width:210mm;height:296.8mm} #printArea > :last-child{break-after:auto;page-break-after:auto} }
 </style>
 </head>
@@ -866,6 +870,7 @@ function render(){
   layoutPass();
   applyZoom();
   runChecks();
+  if ($('#sideSel').value === 'back') showSide();   // 裏面を表示中なら、裏面のQR(マンション名入り)も作り直す
 }
 function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; if (!document.activeElement?.closest?.('#pageHost')) render(); else runChecks(); }, 160); }
 
@@ -1956,17 +1961,33 @@ function doPrint(asPdf){
   const clone = $('#page').cloneNode(true); clone.removeAttribute('id');
   clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
   pa.appendChild(clone);
-  if (BACK_IMAGES[settings.back]) pa.insertAdjacentHTML('beforeend', `<div class="back-page"><img src="${BACK_IMAGES[settings.back]}" alt=""></div>`);
+  if (BACK_IMAGES[settings.back]) pa.insertAdjacentHTML('beforeend', backPageHTML());
   const old = document.title;
   document.title = `棟内チラシ_${(F.prop.mansion || '').replace(/[\\/:*?"<>|]/g, '')}${F.prop.room ? '_' + F.prop.room : ''}`;
   if (asPdf) toast('印刷画面の「送信先(プリンター)」で「PDFに保存」を選んでください', 5000);
   setTimeout(() => { window.print(); document.title = old; }, asPdf ? 400 : 50);
 }
+// 裏面のQR:表面と同じ資料請求フォームを「売却査定」にチェックした状態で開く(マンション名も入る)
+function backQrURL(){
+  const base = (settings.qrUrl || '').trim(); if (!base) return '';
+  const params = new URLSearchParams();
+  if (F.prop.mansion) params.set('b', F.prop.mansion);
+  if (F.prop.room) params.set('r', String(F.prop.room).replace(/号室$/, ''));
+  params.set('p', 'sell');
+  params.set('src', F.branch === 'tokyo' ? '棟内チラシ裏面・売却(東京支店)' : '棟内チラシ裏面・売却');
+  if (F.branch === 'tokyo') params.set('br', 'tokyo');
+  return base + (base.includes('?') ? '&' : '?') + params.toString();
+}
+function backPageHTML(){
+  const src = BACK_IMAGES[settings.back]; if (!src) return '';
+  const qr = qrDataURL(backQrURL());
+  return `<div class="back-page"><img src="${src}" alt="裏面">${qr ? `<div class="back-qr"><img src="${qr}" alt="売却査定のQRコード"></div>` : ''}</div>`;
+}
 // 裏面の選択と、プレビューの表面・裏面の切り替え
 function showSide(){
   const back = $('#sideSel').value === 'back', src = BACK_IMAGES[settings.back];
   $('#pageHost').hidden = back; $('#backHost').hidden = !back;
-  $('#backHost').innerHTML = back ? (src ? `<div class="back-page"><img src="${src}" alt="裏面"></div>` : '<div class="back-page" style="display:flex;align-items:center;justify-content:center;color:#888">裏面なし(表面だけ印刷します)</div>') : '';
+  $('#backHost').innerHTML = back ? (src ? backPageHTML() : '<div class="back-page" style="display:flex;align-items:center;justify-content:center;color:#888">裏面なし(表面だけ印刷します)</div>') : '';
 }
 $('#backSel').value = settings.back || 'baikyaku';
 $('#backSel').addEventListener('change', e => { settings.back = e.target.value; LS.set('tonai-settings', settings); showSide(); toast(settings.back === 'none' ? '表面だけを印刷します' : '印刷・PDFの2ページ目に裏面が付きます'); });
