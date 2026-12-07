@@ -331,6 +331,9 @@ details ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 2px; colo
   var q = new URLSearchParams(location.search);
   var bName = (q.get('b') || '').slice(0, 80), room = (q.get('r') || '').slice(0, 20);
   var src = q.get('src') || (bName ? '棟内チラシ' : '');
+  // ?p=sell(売却査定) / doc(資料請求) / view(内覧希望) なら、ご用件にチェックを入れて開く(裏面の売却チラシのQRなど)
+  var PRE = { sell: 'p-sell', doc: 'p-doc', view: 'p-view' }[q.get('p')];
+  if (PRE && document.getElementById(PRE)) document.getElementById(PRE).checked = true;
   // ===== 支店:東京支店のチラシ(?br=tokyo)なら、電話番号・住所を東京支店にする =====
   var BR = {
     osaka: { name: '', addr: '〒535-0022 大阪府大阪市旭区新森6-3-25 エクセレント新森1階', tel: '06-6185-1252', free: '', fax: '06-6185-1253' },
