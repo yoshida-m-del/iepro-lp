@@ -164,6 +164,18 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .mid .slot{flex:1}
 .rcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 .rcol .slot{flex:1}
+/* 写真の枚数を減らしたとき:1枚ずつを大きく見せる */
+.photos.n3 .mid,.photos.n2 .mid{width:auto;flex:1.25}
+.photos.n2 .mid,.photos.n2 .rcol{flex:1}
+.photos .one{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.photos .one .slot{flex:1}
+.slot.adj{cursor:move;touch-action:none}
+.slot.adj::before{content:'';position:absolute;inset:0;border:4px solid var(--accent);z-index:2;pointer-events:none}
+.slot.adj::after{content:'ドラッグで位置・ホイールで拡大';position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;pointer-events:none;z-index:2}
+.pos-box{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--ui-line);border-radius:8px}
+.pos-box label{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0}
+.pos-box label span{width:3em;flex-shrink:0}
+.pos-box input[type=range]{flex:1}
 /* 3 価格+リフォーム内容 */
 .pr{height:152px;display:flex;gap:18px}
 .pl{width:306px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
@@ -499,6 +511,13 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
         <input type="file" id="filePh" accept="image/*" multiple hidden>
         <h3>配置する枠を選んでから、写真をクリック</h3>
         <div class="slots" id="slotSel"></div>
+        <div class="pos-box" id="posBox" hidden>
+          <b style="font-size:13px">見える部分の調整</b> <span class="hint" id="posName"></span>
+          <label><span>拡大</span><input type="range" id="posZ" min="100" max="300" step="5"></label>
+          <label><span>左右</span><input type="range" id="posX" min="0" max="100"></label>
+          <label><span>上下</span><input type="range" id="posY" min="0" max="100"></label>
+          <button class="small" id="posReset">元に戻す</button> <span class="hint">プレビューの写真をダブルクリックすると、写真を直接ドラッグして動かせます。</span>
+        </div>
         <div class="thumbs" id="thumbs"></div>
         <p class="hint" style="margin-top:10px">プレビュー上で写真をドラッグすると枠どうしを入れ替えられます。プレビューの枠に写真ファイルを直接ドロップしても差し替えできます。</p>
       </section>
@@ -567,6 +586,8 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
   <main class="stage">
     <div class="stagebar"><b style="color:var(--main)">チラシの種類</b>
       <select id="styleSel" data-bind="style"><option value="photo">写真・リフォームあり</option><option value="simple">写真なし(リフォームなし)</option></select>
+      <span id="pcWrap"><b style="color:var(--main);margin-left:14px">写真</b>
+      <select id="pcSel" data-bind="photoCount" data-type="num"><option value="5">5枚</option><option value="4">4枚</option><option value="3">3枚</option><option value="2">2枚</option><option value="1">1枚</option></select></span>
       <b style="color:var(--main);margin-left:14px">下の段</b>
       <select id="appealSel" data-bind="appeal"><option value="seiyaku">成約事例</option><option value="nesage">値下げ(成約事例なし)</option></select>
       <b style="color:var(--main);margin-left:14px">裏面</b>
@@ -708,7 +729,7 @@ function newFlyer(){
     style: 'photo',   // 'photo'=写真・リフォームあり / 'simple'=写真なし(リフォームなしの物件向け)
     reno: [], renoTitle: 'リフォーム内容',
     torihiki: '', expiry: endOfMonth(),
-    photos: [], slots: [null, null, null, null, null], floorplan: '',
+    photos: [], slots: [null, null, null, null, null], photoCount: 5, photoPos: {}, floorplan: '',   // photoCount:チラシに載せる写真の枚数(1〜5)
     seiyaku: {layout:'', area:null, floor:null, price:null, note:''},
     appeal: 'seiyaku',   // 下の段:'seiyaku'=マンション棟内成約事例 / 'nesage'=値下げのお知らせ(成約事例なし)
     nesage: {old:null},  // 値下げ前の価格(万円)。値下げ後は prop.price
@@ -768,12 +789,21 @@ function nesageHTML(){
     <div class="nsg-burst" data-goto="tab:t4"><span class="t">なんと</span><b>${d != null ? esc(fmtMan(d)) : '<span class="ph">[○○○]</span>'}<small>万円</small></b><span class="d">値下げ!</span></div>
   </div>`;
 }
+// 写真の枚数ごとの並べ方:[中央の列に入れる枠, 右の列に入れる枠]
+const PHOTO_LAYOUT = {5:[[0,1],[2,3,4]], 4:[[0,1],[2,3]], 3:[[0],[1,2]], 2:[[0],[1]]};
+const photoCount = () => Math.max(1, Math.min(5, Math.round(+F.photoCount) || 5));
+// 写真の見える部分:x・y は見せる位置(0〜100%、50が中央)、z は拡大率(1〜3)。写真ごとに覚える
+let adjSlot = null;
+const getPos = id => { const q = (F.photoPos || {})[id] || {}; return {x:q.x ?? 50, y:q.y ?? 50, z:q.z ?? 1}; };
+const posStyle = id => { const q = getPos(id); return q.x === 50 && q.y === 50 && q.z === 1 ? '' : `object-position:${q.x}% ${q.y}%;transform:scale(${q.z});transform-origin:${q.x}% ${q.y}%`; };
+function setPos(id, q){ if (!F.photoPos) F.photoPos = {}; const c = getPos(id); F.photoPos[id] = {x:Math.max(0, Math.min(100, q.x ?? c.x)), y:Math.max(0, Math.min(100, q.y ?? c.y)), z:Math.max(1, Math.min(3, q.z ?? c.z))}; }
 function flyerHTML(){
   fixSlots();
+  const pc = photoCount();
   const p = F.prop, c = F.copy, s = co();
   const label = c.label || '棟内の皆さまへ';
-  const slotImg = i => { const ph = F.photos.find(x => x.id === F.slots[i]); return ph ? `<img src="${imgURL(ph.data)}" alt="" draggable="false">` : `<div class="empty">写真を選択</div>`; };
-  const slot = i => `<div class="slot" data-slot="${i}" draggable="true">${slotImg(i)}</div>`;
+  const slotImg = i => { const ph = F.photos.find(x => x.id === F.slots[i]); return ph ? `<img src="${imgURL(ph.data)}" alt="" draggable="false" style="${posStyle(ph.id)}">` : `<div class="empty">写真を選択</div>`; };
+  const slot = i => `<div class="slot${i === adjSlot ? ' adj' : ''}" data-slot="${i}" draggable="${i === adjSlot ? 'false' : 'true'}">${slotImg(i)}</div>`;
   const roomTxt = isBlank(p.room) ? '' : (/号室$/.test(p.room) ? p.room : p.room + '号室');
   const dir = isBlank(p.direction) ? '' : (/向き$/.test(p.direction) ? p.direction : p.direction + '向き');
   // リフォーム内容は枠に大きな文字で入るよう、意味の変わらない言葉(新規・全面・一式・工事など)を省いて短く表示する
@@ -839,10 +869,10 @@ function flyerHTML(){
       <div class="s-pr"><span class="s-tag">販売価格</span>${priceHTML}</div>
       <div class="spec">${specRows}</div>
     </div>
-  </div>` : `<div class="blk photos" id="bPh">
+  </div>` : `<div class="blk photos n${pc}" id="bPh">
     <div class="fp"><div class="fp-img" data-goto="tab:t1">${fpHTML}</div></div>
-    <div class="mid">${slot(0)}${slot(1)}</div>
-    <div class="rcol">${slot(2)}${slot(3)}${slot(4)}</div>
+    ${pc <= 2 ? `<div class="one">${slot(0)}${pc === 2 ? slot(1) : ''}</div>`
+      : `<div class="mid">${PHOTO_LAYOUT[pc][0].map(slot).join('')}</div><div class="rcol">${PHOTO_LAYOUT[pc][1].map(slot).join('')}</div>`}
   </div>
 
   <div class="blk pr" id="bPr">
@@ -959,6 +989,7 @@ function render(){
   layoutPass();
   applyZoom();
   runChecks();
+  $('#pcWrap').hidden = F.style === 'simple';
   { const d = nesageDiff(); $('#nesageDiff').textContent = d != null ? fmtMan(d) + '万円 値下げ' : (isBlank(F.nesage.old) ? '—' : '値下げ前の価格が今の価格より高くありません'); }
   if ($('#sideSel').value === 'back') showSide();   // 裏面を表示中なら、裏面のQR(マンション名入り)も作り直す
 }
@@ -1020,7 +1051,38 @@ pageHost.addEventListener('drop', async e => {
   else if (dragSlot !== null && dragSlot !== to){ [F.slots[dragSlot], F.slots[to]] = [F.slots[to], F.slots[dragSlot]]; }
   dragSlot = null; touch(); render(); renderPhotoPanel();
 });
-pageHost.addEventListener('dblclick', e => { const s = e.target.closest('.slot'); if (s){ activeSlot = +s.dataset.slot; showTab('t3'); renderPhotoPanel(); } });
+// 写真をダブルクリック → その写真の「見える部分の調整」(ドラッグで位置、ホイールで拡大)。枠の外をクリックすると終わる
+pageHost.addEventListener('dblclick', e => {
+  const s = e.target.closest('.slot'); if (!s) return;
+  activeSlot = +s.dataset.slot; showTab('t3');
+  if (F.slots[activeSlot] && F.photos.find(x => x.id === F.slots[activeSlot])){ adjSlot = activeSlot; render(); toast('写真をドラッグすると見える位置を動かせます。ホイールで拡大・縮小。終わったら枠の外をクリック', 5000); }
+  renderPhotoPanel();
+});
+let panning = null;
+pageHost.addEventListener('pointerdown', e => {
+  const s = e.target.closest('.slot.adj'); if (!s) return;
+  const img = s.querySelector('img'), id = F.slots[+s.dataset.slot]; if (!img || !id) return;
+  e.preventDefault(); s.setPointerCapture(e.pointerId);
+  panning = {s, img, id, x0:e.clientX, y0:e.clientY, start:getPos(id)};
+});
+pageHost.addEventListener('pointermove', e => {
+  if (!panning) return;
+  const {s, img, id, start} = panning, b = s.getBoundingClientRect();
+  const ar = (img.naturalWidth || 4) / (img.naturalHeight || 3), rw = Math.max(b.width, b.height * ar), rh = Math.max(b.height, b.width / ar);
+  const ox = rw * start.z - b.width, oy = rh * start.z - b.height;   // はみ出している分だけ動かせる
+  setPos(id, {x:ox > 1 ? start.x - (e.clientX - panning.x0) / ox * 100 : start.x, y:oy > 1 ? start.y - (e.clientY - panning.y0) / oy * 100 : start.y});
+  img.style.cssText = posStyle(id);
+});
+const endPan = () => { if (!panning) return; panning = null; touch(); renderPhotoPanel(); };
+pageHost.addEventListener('pointerup', endPan); pageHost.addEventListener('pointercancel', endPan);
+pageHost.addEventListener('wheel', e => {
+  const s = e.target.closest('.slot.adj'); if (!s) return; e.preventDefault();
+  const id = F.slots[+s.dataset.slot]; if (!id) return;
+  setPos(id, {z:Math.round((getPos(id).z + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10});
+  const img = s.querySelector('img'); if (img) img.style.cssText = posStyle(id);
+  clearTimeout(endPan._t); endPan._t = setTimeout(() => { touch(); renderPhotoPanel(); }, 300);
+}, {passive:false});
+document.addEventListener('pointerdown', e => { if (adjSlot !== null && !e.target.closest('.slot.adj') && !e.target.closest('#posBox')){ adjSlot = null; render(); } });
 
 /* ================= input panel ================= */
 function buildPropFields(){
@@ -1071,16 +1133,32 @@ async function addPhotos(files){
     const empty = F.slots.indexOf(null); if (empty >= 0 && !F.slots.includes(id)) F.slots[empty] = id; }
   return ids;
 }
-const SLOT_NAMES = ['メイン(中央上)', 'サブ1(中央下)', 'サブ2(右上)', 'サブ3(右中)', 'サブ4(右下)'];
+const SLOT_NAMES_BY = {
+  5:['メイン(中央上)', 'サブ1(中央下)', 'サブ2(右上)', 'サブ3(右中)', 'サブ4(右下)'],
+  4:['メイン(中央上)', 'サブ1(中央下)', 'サブ2(右上)', 'サブ3(右下)'],
+  3:['メイン(中央)', 'サブ1(右上)', 'サブ2(右下)'],
+  2:['メイン(上)', 'サブ(下)'],
+  1:['メイン']};
+let SLOT_NAMES = SLOT_NAMES_BY[5];
 // 写真枠は5つ(古いチラシは4つなので足す)
 function fixSlots(){ if (!Array.isArray(F.slots)) F.slots = []; while (F.slots.length < 5) F.slots.push(null); }
 function renderPhotoPanel(){
   fixSlots();
+  SLOT_NAMES = SLOT_NAMES_BY[photoCount()]; if (activeSlot >= SLOT_NAMES.length) activeSlot = 0;
+  $('#slotSel').style.gridTemplateColumns = `repeat(${SLOT_NAMES.length},1fr)`;
+  { const id = F.slots[activeSlot], ok = id && F.photos.find(x => x.id === id);
+    $('#posBox').hidden = !ok;
+    if (ok){ const q = getPos(id); $('#posZ').value = Math.round(q.z * 100); $('#posX').value = q.x; $('#posY').value = q.y; $('#posName').textContent = '(' + SLOT_NAMES[activeSlot] + ')'; } }
   $('#slotSel').innerHTML = SLOT_NAMES.map((n, i) => { const ph = F.photos.find(x => x.id === F.slots[i]);
     return `<div class="slotsel ${i === activeSlot ? 'on' : ''}" data-i="${i}"><div class="th" style="${ph ? `background-image:url(${imgURL(ph.data)})` : ''}"></div>${n}</div>`; }).join('');
-  $('#thumbs').innerHTML = F.photos.map(ph => { const si = F.slots.indexOf(ph.id);
+  $('#thumbs').innerHTML = F.photos.map(ph => { const si = F.slots.slice(0, photoCount()).indexOf(ph.id);
     return `<div class="thumb" data-id="${ph.id}" style="background-image:url(${imgURL(ph.data)})">${si >= 0 ? `<span class="tag">${SLOT_NAMES[si].replace(/\(.*\)/, '')}</span>` : ''}<button class="del" data-del="${ph.id}" title="削除">×</button></div>`; }).join('') || '<p class="hint">まだ写真がありません。</p>';
 }
+['posZ', 'posX', 'posY'].forEach(k => $('#' + k).addEventListener('input', () => {
+  const id = F.slots[activeSlot]; if (!id) return;
+  setPos(id, {z:$('#posZ').value / 100, x:+$('#posX').value, y:+$('#posY').value}); touch(); scheduleRender();
+}));
+$('#posReset').addEventListener('click', () => { const id = F.slots[activeSlot]; if (!id) return; delete (F.photoPos || {})[id]; touch(); render(); renderPhotoPanel(); });
 $('#slotSel').addEventListener('click', e => { const s = e.target.closest('.slotsel'); if (s){ activeSlot = +s.dataset.i; renderPhotoPanel(); } });
 $('#thumbs').addEventListener('click', e => {
   const d = e.target.closest('[data-del]');
@@ -1088,7 +1166,7 @@ $('#thumbs').addEventListener('click', e => {
   const t = e.target.closest('.thumb'); if (!t) return;
   const id = t.dataset.id; const prev = F.slots.indexOf(id);
   if (prev >= 0 && prev !== activeSlot) F.slots[prev] = F.slots[activeSlot];   // swap
-  F.slots[activeSlot] = id; activeSlot = Math.min(4, activeSlot + 1);
+  F.slots[activeSlot] = id; activeSlot = Math.min(photoCount() - 1, activeSlot + 1);
   touch(); renderPhotoPanel(); render();
 });
 function setupDrop(zone, input, handler){
@@ -1124,11 +1202,19 @@ async function handleZu(file, opts = {}){
     if (!settings.apiKey){
       const pItems = buf ? await pdfTextItems(buf).catch(e => { console.error(e); return []; }) : [];
       let r = pItems.length >= 5 ? parseItems(pItems) : null, how = 'pdf';
-      if (!r){   // 文字データがない(画像の)図面 → 無料の文字認識(PDFに少しだけある文字データも合わせて使う)
+      if (filledCount(r) < 11){   // 文字データがない・足りない図面 → 無料の文字認識もして、PDFの文字データと合わせる
         how = 'ocr';
-        const prog = p => zuStatus(`<span class="spinner"></span>画像の図面の文字を読み取っています… ${Math.round(p * 100)}%(30秒〜1分ほどかかります。初回は準備に少し時間がかかります)`);
+        const prog = p => zuStatus(`<span class="spinner"></span>図面の文字を画像から読み取っています… ${Math.round(p * 100)}%(1〜2分ほどかかります。初回は準備に少し時間がかかります)`);
         prog(0);
-        r = await ocrExtract(zuPages[0], prog, pItems).catch(e => { console.error(e); return null; });
+        // 2回読む:①そのままの画像 ②白抜き文字を反転・写真を消した画像。①を優先し、①で読めなかった項目を②で補う
+        const o1 = await ocrItems(zuPages[0], p => prog(p * 0.5), undefined, false).catch(e => { console.error(e); return []; });
+        const o2 = await ocrItems(zuPages[0], p => prog(0.5 + p * 0.5), undefined, true).catch(e => { console.error(e); return []; });
+        const r1 = o1.length >= 5 ? mergeExtract(pItems, o1) : r, r2 = o2.length >= 5 ? mergeExtract(pItems, o2) : null;
+        r = r1 || r2;
+        if (r && r2) EXTRACT_KEYS.forEach(k => { if (r[k] == null || r[k] === '') r[k] = r2[k]; });
+        // マンション名は、短すぎる読み間違い(2〜3文字)より、もう一方の長い名前を使う
+        if (r && r2 && r2.mansion_name && r.mansion_name && r.mansion_name.length < 4 && r2.mansion_name.length > r.mansion_name.length) r.mansion_name = r2.mansion_name;
+        if (r && r2 && !(r.renovation_items || []).length) r.renovation_items = r2.renovation_items || [];
         // フォルダ名から入れたマンション名・部屋番号のほうが確実なので、そちらを残す
         if (r && !isBlank(F.prop.mansion)) { r.mansion_name = F.prop.mansion; if (!isBlank(F.prop.room)) r.room_number = F.prop.room; }
       }
@@ -1348,8 +1434,11 @@ async function pdfTextItems(buf){
     const tc = await pg.getTextContent();
     tc.items.forEach(t => {
       const s = z2h(t.str).trim(); if (!s) return;
-      const h = Math.abs(t.transform[3]) || t.height || 8;
-      out.push({s, x:t.transform[4], y:t.transform[5], w:t.width || s.length*h, h, page:i, W:vp.width, H:vp.height});
+      const odd = (s.match(/[\u2000-\u206F\uE000-\uF8FF\uFFFD]/g) || []).length;   // 文字化け(フォントの対応表がないPDF)
+      if (odd > s.length / 3) return;
+      const h = Math.abs(t.transform[3]) || t.height || 8, x = t.transform[4], y = t.transform[5];
+      if (out.some(o => o.page === i && o.s === s && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3)) return;   // 重ね書き
+      out.push({s, x, y, w:t.width || s.length*h, h, page:i, W:vp.width, H:vp.height});
     });
   }
   return out;
@@ -1366,19 +1455,71 @@ async function localExtract(buf){
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('文字認識の部品を読み込めませんでした(インターネット接続を確認してください)')); document.head.appendChild(s); }); }
 const ocrClean = t => z2h(t)
   .replace(/\s+/g, ' ').replace(/(?<![A-Za-z]) | (?![A-Za-z])/g, '')   // 英単語どうしの間以外の空白を詰める(日本語の文字間の空白)
-  .replace(/(\d)[.・](\d{3})(?=\s*(?:万|円))/g, '$1,$2')   // 9.980万 → 9,980万
+  .replace(/(\d)[.・,]\s?(\d{3})(?=\s*(?:万|円|\(税|（税|$))/g, '$1,$2')   // 9.980万・14, 480万 → 9,980万
+  .replace(/月顔/g, '月額').replace(/(\d)\s*[mn][²2]/g, '$1㎡')
   .trim();
 async function ocrExtract(dataURL, onProgress, extraItems = []){
   const items = await ocrItems(dataURL, onProgress);
   if (items.length < 5) return null;
   return parseItems(items.concat(extraItems));
 }
-async function ocrItems(dataURL, onProgress, psm){   // psm '11':表のように文字が散らばった画像向け
+// 文字認識の前処理:①写真の部分を白で消す ②暗い帯の上の白抜き文字を反転して黒い文字にする ③白黒をはっきりさせる。小さい文字が読めるよう少し拡大する
+async function prepForOcr(dataURL, maxSide = 3000){
+  const img = await loadImg(dataURL);
+  const sc = Math.min(2, maxSide / Math.max(img.width, img.height));
+  const W = Math.round(img.width * sc), H = Math.round(img.height * sc);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H), p = d.data;
+  const T = Math.round(Math.max(W, H) / 64), tw = Math.ceil(W / T), th = Math.ceil(H / T), nt = tw * th;
+  const photo = new Uint8Array(nt), dark = new Uint8Array(nt), seen = new Uint32Array(4096); let stamp = 0;
+  for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++){
+    stamp++; let cnt = 0; const hist = new Uint32Array(16);
+    for (let y = ty * T; y < Math.min(H, ty * T + T); y += 2) for (let xx = tx * T; xx < Math.min(W, tx * T + T); xx += 2){
+      const i = (y * W + xx) * 4, k = (p[i] >> 4) << 8 | (p[i+1] >> 4) << 4 | (p[i+2] >> 4);
+      if (seen[k] !== stamp){ seen[k] = stamp; cnt++; }
+      hist[((p[i] * 299 + p[i+1] * 587 + p[i+2] * 114) / 1000) >> 4]++;
+    }
+    let bg = 0; for (let b = 1; b < 16; b++) if (hist[b] > hist[bg]) bg = b;   // いちばん多い明るさ=地の色
+    const t = ty * tw + tx;
+    // 文字の升目は「地の色」と「文字の色」の2つの明るさにほぼ分かれる。写真は明るさがばらける
+    let tot = 0; for (let b = 0; b < 16; b++) tot += hist[b];
+    const near = b0 => (hist[b0] || 0) + (hist[b0 - 1] || 0) + (hist[b0 + 1] || 0);
+    let b2 = -1; for (let b = 0; b < 16; b++) if (Math.abs(b - bg) > 1 && (b2 < 0 || hist[b] > hist[b2])) b2 = b;
+    const two = (near(bg) + (b2 >= 0 ? near(b2) : 0)) / (tot || 1);
+    if (cnt > 55 && two < 0.6) photo[t] = 1;
+    if (bg < 7) dark[t] = 1;   // 地の色が暗い(明るさ112未満)
+  }
+  const nb = (arr, t) => { const tx = t % tw, ty = (t / tw) | 0; let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= tw || ny >= th) continue; s += arr[ny * tw + nx]; k++; } return s / k; };
+  // 写真:色の種類が多い升目が広くまとまっているところ
+  const mask = new Uint8Array(nt), lab = new Int32Array(nt).fill(-1);
+  for (let t0 = 0; t0 < nt; t0++){
+    if (!photo[t0] || lab[t0] >= 0) continue;
+    const st = [t0], comp = []; lab[t0] = t0;
+    while (st.length){ const t = st.pop(); comp.push(t); const tx = t % tw, ty = (t / tw) | 0;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => { const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= tw || ny >= th) return; const u = ny * tw + nx; if (photo[u] && lab[u] < 0){ lab[u] = t0; st.push(u); } }); }
+    if (comp.length < 30) continue;
+    const xs = comp.map(t => t % tw), ys = comp.map(t => (t / tw) | 0), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (x1 - x0 >= 3 && y1 - y0 >= 3 && comp.length / ((x1 - x0 + 1) * (y1 - y0 + 1)) > 0.5) comp.forEach(t => mask[t] = 1);
+  }
+  // 暗い帯:まわりの升目も暗いところ(大きな白い文字の升目も、まわりが暗ければ帯の中とみなす)
+  const inv = new Uint8Array(nt); for (let t = 0; t < nt; t++) inv[t] = !mask[t] && (dark[t] ? nb(dark, t) >= 0.34 : nb(dark, t) >= 0.75) ? 1 : 0;
+  for (let y = 0; y < H; y++){ const ty = (y / T) | 0; for (let xx = 0; xx < W; xx++){
+    const t = ty * tw + ((xx / T) | 0), i = (y * W + xx) * 4;
+    let v = mask[t] ? 255 : (p[i] * 299 + p[i+1] * 587 + p[i+2] * 114) / 1000;
+    if (inv[t]) v = 255 - v;
+    v = v < 70 ? 0 : v > 190 ? 255 : (v - 70) * 255 / 120;
+    p[i] = p[i+1] = p[i+2] = v;
+  } }
+  x.putImageData(d, 0, 0);
+  return c.toDataURL('image/png');
+}
+async function ocrItems(dataURL, onProgress, psm, prep = false){   // psm '11':表のように文字が散らばった画像向け。prep:前処理した画像で読む
   if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   const worker = await Tesseract.createWorker('jpn', 1, {logger: m => { if (m.status === 'recognizing text' && onProgress) onProgress(m.progress); }});
-  let data;
-  try { if (psm) await worker.setParameters({tessedit_pageseg_mode:psm}); ({data} = await worker.recognize(dataURL)); } finally { await worker.terminate(); }
-  const img = await loadImg(dataURL);
+  let data; const src = prep ? await prepForOcr(dataURL).catch(() => dataURL) : dataURL;
+  try { if (psm) await worker.setParameters({tessedit_pageseg_mode:psm}); ({data} = await worker.recognize(src)); } finally { await worker.terminate(); }
+  const img = await loadImg(src);
   const W = img.width, H = img.height, s = 842 / Math.max(W, H);   // PDF(A4横 842pt)と同じ尺度にそろえる
   const items = [];
   (data.lines || []).forEach(l => {
@@ -1513,15 +1654,34 @@ function parseItems(items){
     price_man_yen:null, management_fee_yen:null, repair_reserve_yen:null, built:null, total_units:null, status:null, delivery:null,
     renovation_items:[], floorplan:{found:false, page:1, x:0, y:0, w:0, h:0}};
   // マンション名・部屋番号(一番大きい文字の「○○1204号室」)
-  const mr = items.map(i => ({i, m:i.s.match(/^(.{2,40}?)\s*(\d{2,4})\s*号(?:室)?$/)})).filter(o => o.m && !/知事|大臣|免許|登録|第\s*\d*$/.test(o.m[1])).sort((a, b) => b.i.h - a.i.h)[0];
-  if (mr){ r.mansion_name = mr.m[1].replace(/^[^\p{L}\p{N}]+/u, '').trim(); r.room_number = mr.m[2]; }
+  const NG_NAME = /知事|大臣|免許|登録|第\s*\d*$|物件|概要|価格|面積|間取|所在|交通|徒歩|駅|写真|内装|リフォーム|リノベ|おすすめ|専有|バルコ/;
+  const cleanName = t => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, '').replace(/\s+/g, ' ').trim();
+  const mr = items.map(i => ({i, m:i.s.match(/^(.{0,40}?)\s*[【〈《(\[「]?\s*(\d{2,4})\s*号\s*(?:室)?\s*[】〉》)\]」]?\s*$/)}))
+    .filter(o => o.m && !/知事|大臣|免許|登録|第\s*\(?\d*\)?\s*$/.test(o.m[1])).sort((a, b) => b.i.h - a.i.h)[0];
+  if (mr){
+    let nm = cleanName(mr.m[1]); r.room_number = mr.m[2];
+    // 名前が上の行に続いている(「ヴェールガーデン / 富士見台【805号室】」)、または部屋番号だけの行
+    const above = items.filter(i => i !== mr.i && i.page === mr.i.page && i.y > mr.i.y && i.y - mr.i.y < mr.i.h * 2.2 && Math.abs(i.x - mr.i.x) < mr.i.h * 2 && i.h > mr.i.h * 0.6 && /^[\p{L}\p{N}ー・ \-]{2,24}$/u.test(i.s) && !NG_NAME.test(i.s)).sort((a, b) => a.y - b.y)[0];
+    if (above && (nm.length < 8 || !nm)) nm = cleanName(above.s) + nm;
+    if (!nm){   // 部屋番号の左にある大きな文字
+      const left = items.filter(i => i !== mr.i && i.page === mr.i.page && Math.abs(i.y - mr.i.y) < mr.i.h && i.x < mr.i.x && /\p{L}{2,}/u.test(i.s) && !NG_NAME.test(i.s)).sort((a, b) => b.x - a.x)[0];
+      if (left) nm = cleanName(left.s);
+    }
+    if (nm.length >= 2) r.mansion_name = nm;
+  }
+  if (!r.mansion_name){   // 「プラウド五反田 7階」のように部屋番号がない
+    const fl = items.map(i => ({i, m:i.s.match(/^(.{2,30}?)\s*(\d{1,2})\s*(?:階|F)$/)})).filter(o => o.m && !NG_NAME.test(o.m[1]) && !/\d/.test(o.m[1].slice(-1))).sort((a, b) => b.i.h - a.i.h)[0];
+    const hs = items.map(i => i.h).sort((a, b) => a - b), med = hs[hs.length >> 1] || 8;
+    if (fl && fl.i.h > med * 1.6){ r.mansion_name = cleanName(fl.m[1]); r.floor = +fl.m[2]; }
+  }
   let m;
   if ((m = find(/販売価格|価格/, /(?:(\d+)\s*億)?\s*([\d,]+)\s*万/)) ) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
   else if ((m = find(/販売価格|価格/, /^(?:(\d+)億)?([\d,]{3,})$/))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
   else {   // 価格は大きな飾り文字のことが多い:一番大きく書かれた「9,980」のような数字を使う
-    const big = items.filter(i => /^\d{1,2},\d{3}$|^\d{3,5}$/.test(i.s)).sort((a, b) => b.h - a.h)[0];
+    const bigNum = i => { const m = i.s.match(/^(?:(\d)億)?(\d{1,2}[,.]\s?\d{3}|\d{3,5})(?![\d.]|\s*(?:円|㎡|m|戸|階|年|分))/); return m ? (m[1] ? +m[1] * 10000 : 0) + toNum(m[2].replace(/[.\s]/g, '').replace(/,/g, '')) : null; };
+    const big = items.filter(i => bigNum(i) != null).sort((a, b) => b.h - a.h)[0];
     const hs = items.map(i => i.h).sort((a, b) => a - b), med = hs[hs.length >> 1];
-    if (big && big.h > med * 1.8) r.price_man_yen = toNum(big.s);
+    if (big && big.h > med * 1.8){ const v = bigNum(big); if (v >= 300 && v <= 99999) r.price_man_yen = v; }
   }
   if ((m = find(/専有面積/, /(\d{1,3}\.\d{1,2})/))) r.area_sqm = +m[1];
   if ((m = find(/バルコニー(?:面積)?/, /(\d{1,3}(?:\.\d{1,2})?)\s*(?:㎡|m)/))) r.balcony_sqm = +m[1];
@@ -1568,7 +1728,56 @@ function parseItems(items){
       r.floorplan = {found:true, page:pg, x:x0 / W, y:(H - y1) / H, w:(x1 - x0) / W, h:(y1 - y0) / H};
     }
   }
+  parseLines(items, r);
   parseGaiyo(items, r);
+  return r;
+}
+function parseLines(items, r){
+  const lines = itemsToLines(items).map(l => l.normalize('NFKC').replace(/\s+/g, '')
+    .replace(/(\d)[.,](\d{3})(?=万|円|\(税)/g, '$1,$2')
+    .replace(/([1-9S])[|[\]]+(?=[SLDK])|([LD])[|[\]]+(?=[DK])/g, '$1$2'));   // 文字認識で「3|L[DK」のように線が混じる
+  const get = (re, ok = () => true) => { for (const l of lines){ re.lastIndex = 0; let m; while ((m = re.exec(l))){ if (ok(m, l.slice(Math.max(0, m.index - 10), m.index))) return m; if (!re.global) break; } } return null; };
+  const NOT_PRICE = /管理|修繕|積立|駐車|駐輪|バイク|手数料|総額|税額|賃料|単価|費|料/;
+  let m;
+  if (r.price_man_yen == null){
+    if ((m = get(/(?:価格|Price)[^\d]{0,14}(?:(\d)億)?(\d{1,2},\d{3}|\d{3,5})万/i))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+    else if ((m = get(/(?:(\d)億)?(\d{1,2},\d{3})[^\d万円]{0,6}万円/g, (m, pre) => !NOT_PRICE.test(pre)))) r.price_man_yen = (m[1] ? +m[1] * 10000 : 0) + toNum(m[2]);
+  }
+  if (r.area_sqm == null && (m = get(/専有面積[^\d]{0,12}(\d{2,3}\.\d{1,2})/))) r.area_sqm = +m[1];
+  if (r.area_sqm == null && (m = get(/(\d{2,3}\.\d{1,2})(?:㎡|m2|m²)/g, (m, pre) => !/バルコ|ポーチ|敷地|土地|延床|テラス|庭|室外|共用|約\d*$/.test(pre)))) r.area_sqm = +m[1];
+  if (r.balcony_sqm == null && (m = get(/(?:バルコニー|バルコ二ー)(?:面積)?[^\d]{0,8}(\d{1,2}\.\d{1,2})/))) r.balcony_sqm = +m[1];
+  if (r.management_fee_yen == null && (m = get(/管理費(?!等)[^\d]{0,8}([\d,]{3,7})円/))) r.management_fee_yen = toNum(m[1]);
+  if (r.repair_reserve_yen == null && (m = get(/修繕.{0,2}立金(?!総額)[^\d]{0,8}([\d,]{3,7})円/))) r.repair_reserve_yen = toNum(m[1]);
+  if (r.total_units == null && (m = get(/戸数[^\d]{0,6}(\d{1,4})戸/))) r.total_units = +m[1];
+  if (r.built == null && (m = get(/(?:築年月|建築年月|築年|完成|竣工|年月)[^\d]{0,14}?((?:19|20)\d\d)年\)?(\d{1,2})月/))) r.built = `${m[1]}年${+m[2]}月`;
+  if (r.built == null && (m = get(/(?:築年月|建築年月|完成|竣工)[^\d昭平令]{0,6}((?:昭和|平成|令和)(?:\d+|元))年(\d{1,2})月/))) r.built = wareki(m[1] + '年') + m[2] + '月';
+  if (r.floor == null && (m = get(/\d{1,2}階建て?の?(\d{1,2})階(?:部分)?/))) r.floor = +m[1];
+  if (r.floor == null && (m = get(/所在階[^\d]{0,4}(\d{1,2})(?:階|F)/))) r.floor = +m[1];
+  if (r.status == null && (m = get(/現況[^\p{L}]{0,4}(空室|空家|空き家|居住中|賃貸中|使用中|未入居)/u))) r.status = m[1];
+  if (r.status == null && (m = get(/(新築未入居|未入居)/))) r.status = '未入居';
+  if (r.delivery == null && (m = get(/引渡[しし]?(?:時期|日|可能日)?[^\p{L}\d]{0,4}(即日可?|即時|即可|即入居可|応相談|相談|\d{4}年\d{1,2}月[上中下]旬|\d{4}年\d{1,2}月)/u))) r.delivery = m[1];
+  if (r.layout == null && (m = get(/(?:^|[^A-Za-z\d.])([1-9])(S?LDK|S?DK|SK|K|R)(?![A-Za-z])/))) r.layout = m[1] + m[2];
+  if (r.ldk_jo == null && (m = get(/L\.?D\.?K[^\d]{0,5}(\d{1,2}(?:\.\d)?)(?:帖|畳|J|Ј)/))) r.ldk_jo = +m[1];
+  if (r.direction == null && (m = get(/(北東|北西|南東|南西|東|西|南|北)向き/))) r.direction = m[1];
+  // 読み違いを捨てる(ありえない値)
+  if (r.management_fee_yen != null && (r.management_fee_yen < 1000 || r.management_fee_yen > 150000)) r.management_fee_yen = null;
+  if (r.repair_reserve_yen != null && (r.repair_reserve_yen < 300 || r.repair_reserve_yen > 150000)) r.repair_reserve_yen = null;
+  if (r.total_units != null && (r.total_units < 2 || r.total_units > 3000)) r.total_units = null;
+  if (r.price_man_yen != null && (r.price_man_yen < 100 || r.price_man_yen > 99999)) r.price_man_yen = null;
+  if (r.ldk_jo != null && (r.ldk_jo < 5 || r.ldk_jo > 60)) r.ldk_jo = null;
+}
+// 図面の文字データ(PDFの文字)と画像の文字認識の結果を合わせる:PDFの文字のほうが正確なので先に使い、足りない項目を文字認識で補う
+const EXTRACT_KEYS = ['mansion_name','room_number','floor','layout','area_sqm','ldk_jo','balcony_sqm','direction','price_man_yen','management_fee_yen','repair_reserve_yen','built','total_units','status','delivery'];
+const filledCount = r => r ? EXTRACT_KEYS.filter(k => r[k] != null && r[k] !== '').length : 0;
+function mergeExtract(pItems, oItems){
+  const rp = pItems.length >= 5 ? parseItems(pItems) : null;
+  if (!oItems || !oItems.length) return rp;
+  const ro = parseItems(oItems.concat(pItems));
+  if (!rp) return ro;
+  const r = {...ro};
+  EXTRACT_KEYS.forEach(k => { if (rp[k] != null && rp[k] !== '') r[k] = rp[k]; });
+  if ((rp.renovation_items || []).length) r.renovation_items = rp.renovation_items;
+  if (rp.floorplan && rp.floorplan.found) r.floorplan = rp.floorplan;
   return r;
 }
 /* レインズの物件概要書(「建物名称」「価 格」など、文字の間に空白がある表)を、表の1行ずつ読む */
@@ -1865,6 +2074,7 @@ function nesageCopy(){
   return d != null ? {angle:'値下げ額をアピール', sub:`${fmtMan(d)}万円値下げ`, subTail:'', main:'お求めやすくなりました'}
                    : {angle:'値下げをアピール', sub:'価格を見直し', subTail:'ました', main:'お求めやすくなりました'};
 }
+$('#pcSel').addEventListener('change', () => { renderPhotoPanel(); toast(`写真を${photoCount()}枚にしました(③写真タブで入れ替えられます)`); });
 $('#appealSel').addEventListener('change', () => {
   // 下の段を値下げにしたら、見出しも値下げ向けにする(戻したら元の見出しに)
   const toN = F.appeal === 'nesage', c = F.copy;
@@ -1969,7 +2179,7 @@ function runChecks(){
     if (isBlank(F.nesage.old)) add('warn', '値下げ前の価格が未入力です(④事例・支払タブ)。', null, 't4');
     else if (!nesageDiff()) add('err', '値下げ前の価格が、今の価格より高くなっていません。価格を確認してください。', null, 't4');
   } else if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
-  const empty = F.style === 'simple' ? 0 : F.slots.filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
+  const empty = F.style === 'simple' ? 0 : F.slots.slice(0, photoCount()).filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
   if (!F.floorplan) add('warn', '間取り図が未設定です。', null, 't1');
   if (!F.copy.sub || !F.copy.main) add('warn', 'キャッチコピーが未入力です。', null, 't5');
   // 使用制限語
@@ -2070,6 +2280,7 @@ function doPrint(asPdf){
   const pa = $('#printArea'); pa.innerHTML = '';
   const clone = $('#page').cloneNode(true); clone.removeAttribute('id');
   clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+  clone.querySelectorAll('.slot.adj').forEach(el => el.classList.remove('adj'));   // 調整中の枠の色は印刷しない
   pa.appendChild(clone);
   if (settings.back === 'baikyaku') pa.insertAdjacentHTML('beforeend', backPageHTML());
   const old = document.title;
