@@ -464,6 +464,16 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
         <h2 style="margin-top:18px">販売図面だけ読み取る</h2>
         <div class="drop" id="dropZu"><strong>販売図面をドロップ</strong>PDF / JPG / PNG(クリックで選択)</div>
         <input type="file" id="fileZu" accept="application/pdf,image/*" hidden>
+        <details id="chatBox" style="margin-top:8px;border:1px solid #D8E3EA;border-radius:8px;padding:8px 10px;background:#FAFCFD"><summary style="cursor:pointer;font-weight:700;color:var(--main)">Claudeのチャットで正確に読み取る(追加料金なし)</summary>
+          <ol class="hint" style="margin:8px 0 6px;padding-left:20px;line-height:1.7">
+            <li><button id="btnChatPrompt" class="small" type="button">指示文をコピー</button> を押します</li>
+            <li><a href="https://claude.ai/new" target="_blank" rel="noopener">Claudeのチャット</a>を開き、販売図面(PDF・画像)を入れて、コピーした指示文を貼り付けて送ります</li>
+            <li>Claudeの返事(<code>{</code> から <code>}</code> まで)をコピーして、下の欄に貼り付けます</li>
+          </ol>
+          <textarea id="chatText" rows="4" placeholder="Claudeの返事をここに貼り付け"></textarea>
+          <button id="btnChatApply" class="small" type="button" style="margin-top:6px">貼り付けた結果をチラシに入れる</button>
+          <p class="hint" style="margin:6px 0 0">図面はClaudeに送られます。お客様の情報の扱いは会社のルールに従ってください。間取り図は、先に販売図面をドロップしてから図面上をドラッグで切り出せます。</p>
+        </details>
         <div class="status" id="zuStatus"></div>
         <div class="pages" id="zuPages"></div>
         <h3>間取り図</h3>
@@ -1903,7 +1913,8 @@ async function applyExtraction(r, opts = {}){
   if (r.renovation_items && r.renovation_items.length){ F.reno = r.renovation_items.slice(0, 8); got.push('リノベーション内容'); } else miss.push('リノベーション内容');
   let fpMsg = '';
   const fp = r.floorplan;
-  if (opts.keepFloorplan) fpMsg = '間取り図はフォルダ内の間取り画像を使っています。';
+  if (opts.chat) fpMsg = F.floorplan ? '間取り図は今のままです。' : zuPages.length ? '間取り図は、下の図面上をドラッグして切り出してください。' : '間取り図は、販売図面をドロップしてから図面上をドラッグで切り出すか、画像をアップロードしてください。';
+  else if (opts.keepFloorplan) fpMsg = '間取り図はフォルダ内の間取り画像を使っています。';
   else if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
     const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
     zuPageIdx = pi; showZuPages();
@@ -1932,8 +1943,72 @@ async function applyExtraction(r, opts = {}){
   }
   if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.subTail = F.copyOptions[0].subTail || ''; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
   touch(); syncInputs(); renderPhotoPanel(); render();
-  return `<b>読み取り完了</b>${opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>${phMsg ? phMsg + '<br>' : ''}内容を必ず図面と照らし合わせて確認してください。`;
+  return `<b>読み取り完了</b>${opts.chat ? '(Claudeのチャットの結果を入れました)' : opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。より正確にしたいときは、上の「Claudeのチャットで正確に読み取る」を使ってください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>${phMsg ? phMsg + '<br>' : ''}内容を必ず図面と照らし合わせて確認してください。`;
 }
+
+/* ===== Claudeのチャットで読み取った結果を貼り付ける(APIキーなし・追加料金なし) ===== */
+const CHAT_PROMPT = `添付した販売図面(日本の中古マンションのマイソク)から物件情報を読み取り、下の形のJSONだけを返してください。説明文は不要です。
+
+{
+  "mansion_name": "マンション名",
+  "room_number": "部屋番号の数字(例: 502)",
+  "floor": 所在階の数字,
+  "layout": "間取り(例: 3LDK)",
+  "area_sqm": 専有面積の㎡の数字,
+  "ldk_jo": LDKの帖数の数字,
+  "balcony_sqm": バルコニー面積の㎡の数字,
+  "direction": "バルコニー・主要採光面の向き(例: 南東)",
+  "price_man_yen": 価格を万円単位にした数字(例: 4,980万円 → 4980、1億2,000万円 → 12000),
+  "management_fee_yen": 管理費の月額(円)の数字,
+  "repair_reserve_yen": 修繕積立金の月額(円)の数字,
+  "built": "築年月(例: 1998年3月)",
+  "total_units": 総戸数の数字,
+  "status": "現況(空室・居住中・賃貸中など)",
+  "delivery": "引渡し時期(即時・相談など)",
+  "renovation_items": ["リフォーム・リノベーションの内容を1項目16文字以内で、最大6件"]
+}
+
+ルール:
+- 図面に書いてある値だけを使い、書いていない・読めない項目は推測せず null にしてください(renovation_items は記載がなければ [])。
+- 数字は半角で、カンマや単位を付けないでください。`;
+
+$('#btnChatPrompt').addEventListener('click', async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(CHAT_PROMPT); ok = true; } catch(e){}
+  if (!ok){   // クリップボードが使えないときの予備
+    const ta = document.createElement('textarea'); ta.value = CHAT_PROMPT; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch(e){}
+    ta.remove();
+  }
+  toast(ok ? '指示文をコピーしました。Claudeのチャットに貼り付けてください' : 'コピーできませんでした');
+});
+
+function parseChatResult(text){
+  let t = String(text || '').replace(/```(?:json)?/gi, '').replace(/[“”]/g, '"');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('「{」から「}」までの部分が見つかりません。Claudeの返事をそのままコピーして貼り付けてください。');
+  t = t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1');   // 末尾の余分なカンマを許す
+  let o; try { o = JSON.parse(t); } catch(e){ throw new Error('貼り付けた内容を読めませんでした。「{」から「}」までを、途中を欠かさずにコピーしてください。'); }
+  const num = v => { if (v == null || v === '') return null; if (typeof v === 'number') return isFinite(v) ? v : null;
+    const s = String(v).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，\s]/g, '');
+    const m = s.match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+  const int = v => { const n = num(v); return n == null ? null : Math.round(n); };
+  const str = v => (v == null || String(v).trim() === '' || /^(null|不明|なし|記載なし|-|ー)$/i.test(String(v).trim())) ? null : String(v).trim();
+  return {
+    mansion_name:str(o.mansion_name), room_number:str(o.room_number) && str(o.room_number).replace(/号室?$/, ''), floor:int(o.floor),
+    layout:str(o.layout), area_sqm:num(o.area_sqm), ldk_jo:num(o.ldk_jo), balcony_sqm:num(o.balcony_sqm), direction:str(o.direction),
+    price_man_yen:(p => p != null && p >= 100000 ? Math.round(p / 10000) : p)(num(o.price_man_yen)), management_fee_yen:int(o.management_fee_yen), repair_reserve_yen:int(o.repair_reserve_yen),
+    built:str(o.built), total_units:int(o.total_units), status:str(o.status), delivery:str(o.delivery),
+    renovation_items:Array.isArray(o.renovation_items) ? o.renovation_items.map(str).filter(Boolean) : []
+  };
+}
+$('#btnChatApply').addEventListener('click', async () => {
+  try {
+    const r = parseChatResult($('#chatText').value);
+    zuStatus(await applyExtraction(r, {chat:true, keepPhotos:true}));
+    $('#chatText').value = '';
+  } catch(e){ console.error(e); zuStatus(esc(e.message || e), true); }
+});
 
 /* manual crop on drawing */
 let cropSel = null, cropDrag = null;
