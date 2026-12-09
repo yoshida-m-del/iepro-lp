@@ -212,7 +212,7 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .ft-s{font-size:11.5px;font-weight:700;line-height:17px;white-space:nowrap;overflow:hidden}
 .ft-co{font-size:21px;font-weight:900;line-height:30px;letter-spacing:.06em;white-space:nowrap;overflow:hidden}
 .ft-ad{font-size:11.5px;font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden}
-.ft-tel{display:flex;align-items:baseline;gap:10px;margin-top:4px;white-space:nowrap}
+.ft-tel{display:flex;align-items:baseline;gap:10px;margin-top:4px;white-space:nowrap;overflow:hidden}
 .ft-tel .no{font-size:34px;font-weight:900;color:#1D4F8F;line-height:40px;letter-spacing:.02em}
 .ft-tel .sub{font-size:11.5px;font-weight:700;color:#fff;line-height:15px;display:flex;flex-direction:column}
 .ft-logo{width:160px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
@@ -950,6 +950,13 @@ function layoutPass(){
   fitText(host.querySelector('#fitMn'), 24, 12);
   fitText(host.querySelector('#fitSy'), 26, 14);
   ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
+  // 電話番号の行(東京支店はフリーダイヤル・FAXも並ぶ):右のロゴにかからないよう、はみ出す分だけ文字を小さくする
+  { const row = host.querySelector('.ft-tel'), no = row && row.querySelector('.no'), sub = row && row.querySelector('.sub');
+    if (row){ no.style.fontSize = ''; if (sub) sub.style.fontSize = '';
+      for (let k = 0; k < 12 && row.scrollWidth > row.clientWidth + 1; k++){
+        no.style.fontSize = Math.max(22, parseFloat(getComputedStyle(no).fontSize) - 1.5) + 'px';
+        if (sub) sub.style.fontSize = Math.max(9.5, parseFloat(getComputedStyle(sub).fontSize) - 0.25) + 'px';
+      } } }
   // リフォーム内容は全部の項目を同じ文字の大きさにそろえる(いちばん長い項目に合わせる)
   const txs = [...host.querySelectorAll('.renobox li .tx')];
   const fs = txs.reduce((m, el) => { fitText(el, 17, 12); return Math.min(m, parseFloat(el.style.fontSize)); }, 17);
