@@ -312,6 +312,19 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .sy{border-color:var(--main)}
 .sy-h::before,.sy-h::after{color:var(--accent)}
 .sy-l .p{color:var(--accent)}
+/* 成約事例と比べる */
+.sy.hk{height:auto;padding:5px 26px 6px;border-radius:24px;gap:1px;justify-content:center}
+.hk .sy-h{font-size:18px;line-height:23px}
+.hk-rows{display:grid;grid-template-columns:auto auto auto auto;column-gap:.45em;row-gap:0;align-items:baseline;justify-content:center;white-space:nowrap;max-width:100%;overflow:hidden;font-size:26px;line-height:1.2}
+.hk-rows .tag{font-size:.56em;font-weight:900;color:#fff;background:#8A8F98;border-radius:5px;padding:1px .5em;text-align:center;align-self:center}
+.hk-rows .tag.now{background:var(--accent)}
+.hk-rows .sp{font-size:.8em;font-weight:700;color:#222}
+.hk-rows .nt{font-size:.55em;font-weight:700;color:#555}
+.hk-rows .nt.now{color:var(--main)}
+.hk-rows .p{font-size:1em;font-weight:900;text-align:right;color:#666}
+.hk-rows .p.now{font-size:1.25em;color:var(--accent)}
+.hk-rows .p small{font-size:.6em;margin-left:1px}
+.hk-pt{font-size:16px;font-weight:900;color:var(--main);line-height:21px;white-space:nowrap;overflow:hidden;max-width:100%}
 /* 成約実績(価格を出さない) */
 .sy-l .dt{font-size:20px;font-weight:700;color:#333}
 .jis .sy-l .p small{font-size:.6em;margin-left:2px}
@@ -573,6 +586,12 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
           <div class="full"><label class="f">補足(例:リフォームなし。空欄なら表示しません)</label><input data-bind="seiyaku.note" placeholder="リフォームなし"></div>
           <div class="full"><label class="f">成約時期(例:2026年9月。空欄なら表示しません)</label><input data-bind="seiyaku.date" placeholder="2026年9月"></div>
         </div>
+        <h3>成約事例と比べる形</h3>
+        <p class="hint" style="margin:0 0 6px">「下の段」を「成約事例と比べる」にすると、成約事例と今回のお部屋を2行で並べ、今回のほうが良い点(高層階・リフォーム済みなど)をひとことで添えます。成約事例の「補足」は成約事例の行に出ます(例:リフォームなし)。</p>
+        <div class="grid2">
+          <div class="full"><label class="f">今回のお部屋の補足(空欄なら自動)</label><input data-bind="hikaku.newNote" id="hkNote" placeholder=""></div>
+          <div class="full"><label class="f">ひとこと(空欄なら自動)</label><input data-bind="hikaku.point" id="hkPoint" placeholder=""></div>
+        </div>
         <p class="hint" style="margin:6px 0 0">成約価格が今回の価格より安いときは、プレビュー上の「下の段」を「成約実績(価格を出さない)」にすると、価格を出さずに「成約実績あり」として載せられます。</p>
         <h3>値下げのお知らせ</h3>
         <p class="hint" style="margin:0 0 6px">プレビュー上の「下の段」を「値下げ(成約事例なし)」にすると、成約事例の代わりに「値下げ前 → 今の価格」と値下げ額を大きく載せます。今の価格は②物件の「価格」を使います。</p>
@@ -624,7 +643,7 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
       <b style="color:var(--main);margin-left:14px">間取り</b>
       <select id="fpSel" data-bind="fpShape"><option value="auto">自動</option><option value="tall">縦長</option><option value="square">正方形・横長</option></select></span>
       <b style="color:var(--main);margin-left:14px">下の段</b>
-      <select id="appealSel" data-bind="appeal"><option value="seiyaku">成約事例</option><option value="jisseki">成約実績(価格を出さない)</option><option value="nesage">値下げ(成約事例なし)</option></select>
+      <select id="appealSel" data-bind="appeal"><option value="seiyaku">成約事例</option><option value="hikaku">成約事例と比べる(価格差の理由を見せる)</option><option value="jisseki">成約実績(価格を出さない)</option><option value="nesage">値下げ(成約事例なし)</option></select>
       <b style="color:var(--main);margin-left:14px">裏面</b>
       <select id="backSel"><option value="baikyaku">売却チラシ(いえプロ不動産)</option><option value="none">なし(表面だけ)</option></select>
       <select id="sideSel"><option value="front">表面を表示</option><option value="back">裏面を表示</option></select>
@@ -768,6 +787,7 @@ function newFlyer(){
       // photoCount:チラシに載せる写真の枚数(1〜5)
     seiyaku: {layout:'', area:null, floor:null, price:null, note:'', date:''},   // date:成約時期(例:2026年9月)
     appeal: 'seiyaku',   // 下の段:'seiyaku'=マンション棟内成約事例 / 'jisseki'=成約実績(価格を出さない) / 'nesage'=値下げのお知らせ(成約事例なし)
+    hikaku: {newNote:'', point:''},   // 成約事例と比べる形:今回の補足とひとこと(空欄なら自動で作る)
     nesage: {old:null},  // 値下げ前の価格(万円)。値下げ後は prop.price
     band: {r1:'ご売却をお考えの方へ', r2:'無料査定を承ります'},
     pay: {show:false, loan:null, down:null, rate:null, rateType:'変動金利', years:null, monthly:null},
@@ -934,7 +954,7 @@ function flyerHTML(){
     </div>`}
   </div>`}
 
-  ${F.appeal === 'nesage' ? nesageHTML() : F.appeal === 'jisseki' ? `<div class="blk sy jis" id="bSy">
+  ${F.appeal === 'nesage' ? nesageHTML() : F.appeal === 'hikaku' ? hikakuHTML() : F.appeal === 'jisseki' ? `<div class="blk sy jis" id="bSy">
     <div class="sy-h" data-goto="tab:t4">マンション棟内 成約実績あり</div>
     <div class="sy-l" id="fitSy">
       <span class="sp">${ed('seiyaku.layout', sy.layout, '[○LDK]')}/${ed('seiyaku.area', isBlank(sy.area) ? null : fmt(sy.area, 2), '[○○.○○]', {num:1})}㎡/${ed('seiyaku.floor', sy.floor, '[○]', {num:1})}階</span>
@@ -964,6 +984,20 @@ function flyerHTML(){
   <div class="ft-r" data-goto="settings"><div class="qr">${qr ? `<img src="${qr}" alt="QRコード">` : '<div class="empty">QRコード<br>(URL未設定)</div>'}</div></div>
 </div>
 </div>`;
+}
+// 下の段:成約事例と今回のお部屋を2行で並べて比べる
+function hikakuHTML(){
+  const p = F.prop, sy = F.seiyaku, hk = F.hikaku || {}, au = hikakuAuto();
+  const cond = (fl, lay, ar, pfx) => `${ed(pfx + '.floor', fl, '[○]', {num:1})}階・${ed(pfx + '.layout', lay, '[○LDK]')}・${ed(pfx + '.area', isBlank(ar) ? null : fmt(ar, 2), '[○○.○○]', {num:1})}㎡`;
+  const newNote = hk.newNote || au.note, point = hk.point || au.point;
+  return `<div class="blk sy hk" id="bSy">
+    <div class="sy-h" data-goto="tab:t4">マンション棟内成約事例と比べてください</div>
+    <div class="hk-rows" id="fitSy">
+      <span class="tag old">成約事例</span><span class="sp">${cond(sy.floor, sy.layout, sy.area, 'seiyaku')}</span><span class="nt">${sy.note ? ed('seiyaku.note', sy.note, '') : ''}</span><span class="p old">${ed('seiyaku.price', isBlank(sy.price) ? null : fmtMan(sy.price), '[○,○○○]', {num:1})}<small>万円</small></span>
+      <span class="tag now">今回</span><span class="sp">${cond(p.floor, p.layout, p.area, 'prop')}</span><span class="nt now">${newNote ? ed('hikaku.newNote', newNote, '') : ''}</span><span class="p now">${ed('prop.price', isBlank(p.price) ? null : fmtMan(p.price), '[○,○○○]', {num:1})}<small>万円</small></span>
+    </div>
+    <div class="hk-pt">▶ ${ed('hikaku.point', point, '')}</div>
+  </div>`;
 }
 function todayISO(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 // QRの飛び先:フォームURLに ?b=マンション名&r=部屋番号 を付け、どのチラシからの問い合わせか分かるようにする
@@ -1005,7 +1039,7 @@ function layoutPass(){
   if (!fitText(host.querySelector('#fitPrice'), 72, 40)) info.fitFail.push('価格');
   fitText(host.querySelector('#fitSpc'), 19, 12);
   fitText(host.querySelector('#fitMn'), 24, 12);
-  fitText(host.querySelector('#fitSy'), 26, 14);
+  fitText(host.querySelector('#fitSy'), F.appeal === 'hikaku' ? 23 : 26, 14);
   ['#fitCo', '#fitAd', '#fitFs'].forEach(q => { const el = host.querySelector(q); if (el) fitText(el, parseFloat(getComputedStyle(el).fontSize), 9); });
   // 電話番号の行(東京支店はフリーダイヤル・FAXも並ぶ):右のロゴにかからないよう、はみ出す分だけ文字を小さくする
   { const row = host.querySelector('.ft-tel'), no = row && row.querySelector('.no'), sub = row && row.querySelector('.sub');
@@ -1061,6 +1095,7 @@ function render(){
   applyZoom();
   runChecks();
   $('#pcWrap').hidden = F.style === 'simple';
+  { const au = hikakuAuto(); $('#hkNote').placeholder = au.note ? '自動:' + au.note : '(自動では出しません)'; $('#hkPoint').placeholder = '自動:' + au.point; }
   { const d = nesageDiff(); $('#nesageDiff').textContent = d != null ? fmtMan(d) + '万円 値下げ' : (isBlank(F.nesage.old) ? '—' : '値下げ前の価格が今の価格より高くありません'); }
   if ($('#sideSel').value === 'back') showSide();   // 裏面を表示中なら、裏面のQR(マンション名入り)も作り直す
 }
@@ -2250,6 +2285,17 @@ $('#styleSel').addEventListener('change', () => {
   if (to) toast(`見出しを「${to.sub}${to.subTail}${to.main}」に変えました(⑤コピーで変更できます)`);
 });
 // 値下げのお知らせ用の見出し(値下げ額がわかれば1行目に大きく出す)
+// 成約事例と比べる形の自動の文言:今回のお部屋の良い点を拾う
+function hikakuAuto(){
+  const p = F.prop, sy = F.seiyaku, pts = [];
+  const reno = F.style === 'photo' && F.reno.some(x => x.trim());
+  if (!isBlank(p.floor) && !isBlank(sy.floor) && +p.floor > +sy.floor) pts.push(+p.floor - +sy.floor >= 3 ? '高層階' : '上の階');
+  if (!isBlank(p.area) && !isBlank(sy.area) && +p.area - +sy.area >= 3) pts.push('広め');
+  if (reno) pts.push('リフォーム済み');
+  const note = reno ? (/フル|全面|スケルトン/.test(F.renoTitle + F.copy.sub + F.copy.main) ? 'フルリノベーション済み' : 'リフォーム済み') : '';
+  const point = pts.length ? `${pts.join('＋')}${reno ? 'で、すぐに住めます' : 'のお部屋です'}` : '同じマンションで、条件の良いお部屋です';
+  return {note, point};
+}
 function nesageCopy(){
   const d = nesageDiff();
   return d != null ? {angle:'値下げ額をアピール', sub:`${fmtMan(d)}万円値下げ`, subTail:'', main:'お求めやすくなりました'}
@@ -2381,11 +2427,13 @@ function runChecks(){
   if (F.appeal === 'nesage'){
     if (isBlank(F.nesage.old)) add('warn', '値下げ前の価格が未入力です(④事例・支払タブ)。', null, 't4');
     else if (!nesageDiff()) add('err', '値下げ前の価格が、今の価格より高くなっていません。価格を確認してください。', null, 't4');
+  } else if (F.appeal === 'hikaku'){
+    if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
   } else if (F.appeal === 'jisseki'){
     if (['layout','area','floor'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約実績に未入力の項目があります(間取り・面積・階)。', null, 't4');
   } else {
     if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
-    if (!isBlank(sy.price) && !isBlank(p.price) && +sy.price < +p.price) add('warn', `成約価格(${fmtMan(sy.price)}万円)が今回の価格(${fmtMan(p.price)}万円)より安いため、売り出し価格が高く見えてしまいます。価格を出さない「成約実績」の形にできます。`, 'jisseki');
+    if (!isBlank(sy.price) && !isBlank(p.price) && +sy.price < +p.price) add('warn', `成約価格(${fmtMan(sy.price)}万円)が今回の価格(${fmtMan(p.price)}万円)より安いため、売り出し価格が高く見えてしまいます。成約事例と今回のお部屋を並べて、今回のほうが良い点を見せる形にできます(価格を出さない「成約実績」の形も「下の段」から選べます)。`, 'hikaku');
   }
   const empty = F.style === 'simple' ? 0 : F.slots.slice(0, photoCount()).filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
   { const rough = F.style === 'simple' ? [] : roughSlots();
@@ -2409,7 +2457,7 @@ function runChecks(){
   $$('#tabs button').forEach(b => { const t = b.dataset.tab; const lv = out.filter(o => o.tab === t).map(o => o.lv); b.querySelector('.dot')?.remove();
     if (lv.includes('err') || lv.includes('warn')) b.insertAdjacentHTML('beforeend', `<span class="dot ${lv.includes('err') ? 'err' : ''}"></span>`); });
   const icon = {err:'!', warn:'△', info:'i', ok:'✓'};
-  $('#checkList').innerHTML = out.map((o, i) => `<li class="${o.lv}"><span class="ic">${icon[o.lv]}</span><span>${esc(o.msg)}</span>${o.fix && o.fix.ng ? `<button class="small" data-fix="${i}">「${esc(o.fix.ng.alt[0])}」に置換</button>` : o.fix === 'settings' ? `<button class="small" data-fix="${i}">設定を開く</button>` : o.fix === 'jisseki' ? `<button class="small" data-fix="${i}">成約実績の形にする</button>` : o.tab ? `<button class="small" data-fix="${i}">入力へ</button>` : ''}</li>`).join('');
+  $('#checkList').innerHTML = out.map((o, i) => `<li class="${o.lv}"><span class="ic">${icon[o.lv]}</span><span>${esc(o.msg)}</span>${o.fix && o.fix.ng ? `<button class="small" data-fix="${i}">「${esc(o.fix.ng.alt[0])}」に置換</button>` : o.fix === 'settings' ? `<button class="small" data-fix="${i}">設定を開く</button>` : o.fix === 'hikaku' ? `<button class="small" data-fix="${i}">比べる形にする</button>` : o.fix === 'jisseki' ? `<button class="small" data-fix="${i}">成約実績の形にする</button>` : o.tab ? `<button class="small" data-fix="${i}">入力へ</button>` : ''}</li>`).join('');
 }
 $('#checkList').addEventListener('click', e => {
   const b = e.target.closest('[data-fix]'); if (!b) return; const o = lastChecks[+b.dataset.fix];
@@ -2417,6 +2465,7 @@ $('#checkList').addEventListener('click', e => {
     if (h.path.startsWith('reno.')){ const i = +h.path.split('.')[1]; F.reno[i] = F.reno[i].split(h.word).join(alt); } else setPath(F, h.path, (getPath(F, h.path) || '').split(h.word).join(alt));
     touch(); syncInputs(); render(); toast('置き換えました。文章が自然か確認してください'); return; }
   if (o.fix === 'settings') return openSettings();
+  if (o.fix === 'hikaku'){ F.appeal = 'hikaku'; touch(); syncInputs(); render(); toast('下の段を「成約事例と比べる」にしました'); return; }
   if (o.fix === 'jisseki'){ F.appeal = 'jisseki'; touch(); syncInputs(); render(); toast('下の段を「成約実績(価格を出さない)」にしました'); return; }
   if (o.tab) showTab(o.tab);
 });
