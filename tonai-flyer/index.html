@@ -643,7 +643,7 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
       <b style="color:var(--main);margin-left:14px">間取り</b>
       <select id="fpSel" data-bind="fpShape"><option value="auto">自動</option><option value="tall">縦長</option><option value="square">正方形・横長</option></select></span>
       <b style="color:var(--main);margin-left:14px">下の段</b>
-      <select id="appealSel" data-bind="appeal"><option value="seiyaku">成約事例</option><option value="hikaku">成約事例と比べる(価格差の理由を見せる)</option><option value="jisseki">成約実績(価格を出さない)</option><option value="nesage">値下げ(成約事例なし)</option></select>
+      <select id="appealSel" data-bind="appeal"><option value="seiyaku">成約事例</option><option value="hikaku">成約事例と比べる(価格差の理由を見せる)</option><option value="jisseki">成約実績(価格を出さない)</option><option value="nesage">値下げ(成約事例なし)</option><option value="none">なし(成約事例を載せない)</option></select>
       <b style="color:var(--main);margin-left:14px">裏面</b>
       <select id="backSel"><option value="baikyaku">売却チラシ(いえプロ不動産)</option><option value="none">なし(表面だけ)</option></select>
       <select id="sideSel"><option value="front">表面を表示</option><option value="back">裏面を表示</option></select>
@@ -954,7 +954,7 @@ function flyerHTML(){
     </div>`}
   </div>`}
 
-  ${F.appeal === 'nesage' ? nesageHTML() : F.appeal === 'hikaku' ? hikakuHTML() : F.appeal === 'jisseki' ? `<div class="blk sy jis" id="bSy">
+  ${F.appeal === 'none' ? '' : F.appeal === 'nesage' ? nesageHTML() : F.appeal === 'hikaku' ? hikakuHTML() : F.appeal === 'jisseki' ? `<div class="blk sy jis" id="bSy">
     <div class="sy-h" data-goto="tab:t4">マンション棟内 成約実績あり</div>
     <div class="sy-l" id="fitSy">
       <span class="sp">${ed('seiyaku.layout', sy.layout, '[○LDK]')}/${ed('seiyaku.area', isBlank(sy.area) ? null : fmt(sy.area, 2), '[○○.○○]', {num:1})}㎡/${ed('seiyaku.floor', sy.floor, '[○]', {num:1})}階</span>
@@ -1027,8 +1027,8 @@ function fitText(el, base, min){
 const PHOTO_H = 440, SIMPLE_H = 600;
 function layoutPass(){
   const host = $('#pageHost');
-  const simple = F.style === 'simple', baseH = simple ? SIMPLE_H : PHOTO_H, minH = simple ? 420 : 330, rowName = simple ? '間取り図の段' : '写真の段';
-  const info = {renoShown:0, renoTotal:simple ? 0 : F.style === 'photoSpec' ? 8 : F.reno.filter(x => x.trim()).length, photoH:baseH, baseH, rowName, infoOverflow:false, pageOverflow:false, fitFail:[]};
+  const simple = F.style === 'simple', nomH = simple ? SIMPLE_H : PHOTO_H, baseH = nomH + (F.appeal === 'none' ? 110 : 0), minH = simple ? 420 : 330, rowName = simple ? '間取り図の段' : '写真の段';
+  const info = {renoShown:0, renoTotal:simple ? 0 : F.style === 'photoSpec' ? 8 : F.reno.filter(x => x.trim()).length, photoH:baseH, baseH:nomH, rowName, infoOverflow:false, pageOverflow:false, fitFail:[]};
   if (!fitText(host.querySelector('#fitLabel'), 24, 14)) info.fitFail.push('リボンの文字');
   // 見出し1行目は緑の大きな文字と後ろの「の」をまとめて縮める
   const t1 = host.querySelector('#fitSub'), g = t1.querySelector('.g'), tail = t1.querySelector('.tail');
@@ -1078,7 +1078,7 @@ function layoutPass(){
     if (info.renoTotal > 6) msgs.push(`リフォーム内容は${info.renoTotal}件中6件まで表示しています`);
     if (shown < Math.min(6, info.renoTotal)) msgs.push(`緑の枠に収めるため、リフォーム内容を${shown}件に減らしました`);
   }
-  if (h < baseH) msgs.push(`A4に収めるため、${rowName}を${h}pxに下げました`);
+  if (h < nomH) msgs.push(`A4に収めるため、${rowName}を${h}pxに下げました`);
   const errs = [];
   if (info.infoOverflow) errs.push(F.style === 'photoSpec' ? '物件概要が緑の枠に収まりません。項目を短くしてください' : 'リフォーム内容が緑の枠に収まりません。項目を短くしてください');
   if (info.pageOverflow) errs.push('内容がA4に収まりません。コピーや注記を短くしてください');
@@ -1203,7 +1203,7 @@ function syncInputs(){
     if (t === 'lines') val = (val || []).join('\n');
     if (document.activeElement !== el) el.value = isBlank(val) ? '' : val;
     // highlight missing items
-    const need = path.startsWith('prop.') || path === 'torihiki' || path === 'expiry' || (path.startsWith('seiyaku.') && F.appeal !== 'nesage' && path !== 'seiyaku.date' && path !== 'seiyaku.note' && !(path === 'seiyaku.price' && F.appeal === 'jisseki')) || (path === 'nesage.old' && F.appeal === 'nesage') || (path.startsWith('pay.') && F.pay.show && path !== 'pay.show' && path !== 'pay.rateType');
+    const need = path.startsWith('prop.') || path === 'torihiki' || path === 'expiry' || (path.startsWith('seiyaku.') && F.appeal !== 'nesage' && F.appeal !== 'none' && path !== 'seiyaku.date' && path !== 'seiyaku.note' && !(path === 'seiyaku.price' && F.appeal === 'jisseki')) || (path === 'nesage.old' && F.appeal === 'nesage') || (path.startsWith('pay.') && F.pay.show && path !== 'pay.show' && path !== 'pay.rateType');
     el.classList.toggle('missing', need && isBlank(t === 'lines' ? (F.reno.length ? 1 : '') : getPath(F, path)));
   });
   $$('#branchSel input').forEach(r => r.checked = r.value === (F.branch === 'tokyo' ? 'tokyo' : 'osaka'));
@@ -2427,6 +2427,8 @@ function runChecks(){
   if (F.appeal === 'nesage'){
     if (isBlank(F.nesage.old)) add('warn', '値下げ前の価格が未入力です(④事例・支払タブ)。', null, 't4');
     else if (!nesageDiff()) add('err', '値下げ前の価格が、今の価格より高くなっていません。価格を確認してください。', null, 't4');
+  } else if (F.appeal === 'none'){
+    // 成約事例を載せない形:チェックなし
   } else if (F.appeal === 'hikaku'){
     if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
   } else if (F.appeal === 'jisseki'){
