@@ -158,6 +158,7 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .slot{overflow:hidden;background:var(--pale);position:relative;flex-shrink:0}
 .slot img{width:100%;height:100%;object-fit:cover;display:block}
 .slot .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+.fp-img.dragover{box-shadow:0 0 0 3px var(--accent) inset;border-radius:8px}
 .slot.dragover{box-shadow:0 0 0 3px var(--accent) inset}
 .mid{width:292px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
 .mid .slot:first-child{flex:1.06}
@@ -512,12 +513,12 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
         <div class="status" id="zuStatus"></div>
         <div class="pages" id="zuPages"></div>
         <h3>間取り図</h3>
-        <p class="hint">AIが図面から間取り図の範囲を切り出します。ずれている場合は、下の図面上をドラッグして範囲を選び直すか、画像を直接アップロードしてください。</p>
+        <div class="drop" id="dropFp"><strong>間取り図をドロップ</strong>JPG・PNG・PDF(クリックで選択)。チラシの間取り図の枠に直接ドロップしてもかまいません</div>
+        <p class="hint">販売図面を入れると、図面から間取り図の範囲を切り出します。ずれている場合は、下の図面上をドラッグして範囲を選び直すか、上に間取り図の画像をドロップしてください。</p>
         <div class="cropbox" id="cropBox"><img id="cropImg" alt=""><div class="rect" id="cropRect" hidden></div></div>
         <div class="row" style="margin-top:8px">
           <button id="btnCropApply" disabled>選んだ範囲を間取り図にする</button>
-          <button id="btnFpUpload">画像をアップロード</button>
-          <input type="file" id="fileFp" accept="image/*" hidden>
+          <input type="file" id="fileFp" accept="image/*,application/pdf" hidden>
         </div>
         <div class="fpprev"><div class="box" id="fpPrev"><span class="hint">未設定</span></div>
           <div class="hint">チラシの間取り図枠に縦横比を保ったまま収めます。正方形・横長の間取り図は、自動で左に大きく載せる形になります(チラシ上部の「間取り」で切り替えられます)。</div></div>
@@ -1149,9 +1150,11 @@ pageHost.addEventListener('click', e => {
 // photo drag & drop between slots / from files
 let dragSlot = null;
 pageHost.addEventListener('dragstart', e => { const s = e.target.closest('.slot'); if (!s) return; dragSlot = +s.dataset.slot; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'slot'); });
-pageHost.addEventListener('dragover', e => { const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.add('dragover'); });
-pageHost.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('dragover'); });
+pageHost.addEventListener('dragover', e => { const s = e.target.closest('.slot') || (e.dataTransfer.types.includes('Files') && e.target.closest('.fp-img')); if (!s) return; e.preventDefault(); s.classList.add('dragover'); });
+pageHost.addEventListener('dragleave', e => { const s = e.target.closest('.slot, .fp-img'); if (s) s.classList.remove('dragover'); });
 pageHost.addEventListener('drop', async e => {
+  const fpBox = e.target.closest('.fp-img');
+  if (fpBox){ e.preventDefault(); fpBox.classList.remove('dragover'); if (e.dataTransfer.files && e.dataTransfer.files.length) await setFloorplanFile(e.dataTransfer.files[0]); return; }
   const s = e.target.closest('.slot'); if (!s) return; e.preventDefault(); s.classList.remove('dragover');
   const to = +s.dataset.slot;
   if (e.dataTransfer.files && e.dataTransfer.files.length){ const ids = await addPhotos(e.dataTransfer.files); if (ids[0]) F.slots[to] = ids[0]; }
@@ -2033,7 +2036,7 @@ async function applyExtraction(r, opts = {}){
   if (r.renovation_items && r.renovation_items.length){ F.reno = r.renovation_items.slice(0, 8); got.push('リノベーション内容'); } else miss.push('リノベーション内容');
   let fpMsg = '';
   const fp = r.floorplan;
-  if (opts.chat) fpMsg = F.floorplan ? '間取り図は今のままです。' : zuPages.length ? '間取り図は、下の図面上をドラッグして切り出してください。' : '間取り図は、販売図面をドロップしてから図面上をドラッグで切り出すか、画像をアップロードしてください。';
+  if (opts.chat) fpMsg = F.floorplan ? '間取り図は今のままです。' : zuPages.length ? '間取り図は、下の図面上をドラッグして切り出してください。' : '間取り図は、「間取り図をドロップ」に間取り図の画像を入れてください。';
   else if (opts.keepFloorplan) fpMsg = '間取り図はフォルダ内の間取り画像を使っています。';
   else if (fp && fp.found && fp.w > 0.03 && fp.h > 0.03){
     const pi = Math.max(0, Math.min(zuPages.length - 1, (fp.page || 1) - 1));
@@ -2292,8 +2295,19 @@ async function cropFloorplan(pi, x, y, w, h){
   F.floorplan = c.toDataURL('image/png'); showFpPrev();
 }
 function showFpPrev(){ $('#fpPrev').innerHTML = F.floorplan ? `<img src="${imgURL(F.floorplan)}">` : '<span class="hint">未設定</span>'; }
-$('#btnFpUpload').addEventListener('click', () => $('#fileFp').click());
-$('#fileFp').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; F.floorplan = await shrinkImage(await readFile(f), 1400, 'image/png'); e.target.value = ''; showFpPrev(); touch(); render(); });
+// 間取り図の画像(またはPDFの1ページ目)を入れる。まわりの余白は自動で切る
+async function setFloorplanFile(f){
+  if (!f) return;
+  try {
+    let data;
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) data = (await renderPdfPages(await readFile(f, 'buffer')))[0];
+    else if (f.type.startsWith('image/')) data = await readFile(f);
+    else { toast('間取り図は JPG・PNG・PDF のファイルを入れてください'); return; }
+    F.floorplan = await trimWhite(data);
+    showFpPrev(); touch(); renderPhotoPanel(); render(); toast('間取り図を入れました');
+  } catch(e){ console.error(e); toast('間取り図を読み込めませんでした:' + (e.message || e)); }
+}
+setupDrop($('#dropFp'), $('#fileFp'), files => setFloorplanFile(files[0]));
 
 /* ================= copy generation ================= */
 const RENO_COPY = {angle:'フルリノベーション済み', sub:'フルリノベーション', subTail:'', main:'済みのお部屋が出ました'};
