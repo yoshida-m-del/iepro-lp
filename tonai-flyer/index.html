@@ -2126,11 +2126,37 @@ async function extractPdfPhotos(buf, fp){
       const c = document.createElement('canvas'); c.width = Math.round(b.w * vp.width); c.height = Math.round(b.h * vp.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await pg.render({canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, -b.x * vp.width, -b.y * vp.height]}).promise;
-      if (!looksLikePhoto(c)) continue;
-      out.push({pn, b, area, data:c.toDataURL('image/jpeg', 0.88), w:c.width, h:c.height});
+      for (const t of splitGutters(c)){   // 写真どうしの白いすき間で分ける(となりの写真のはしが入らないように)
+        const ta = area * (t.width * t.height) / (c.width * c.height), tar = t.width / t.height;
+        if (ta < 0.008 || tar < 0.45 || tar > 2.4 || !looksLikePhoto(t)) continue;
+        out.push({pn, b, area:ta, data:t.toDataURL('image/jpeg', 0.88), w:t.width, h:t.height});
+      }
     }
   }
   return out.sort((a, b) => b.area - a.area);   // 大きく載っている写真ほど先(メイン写真の候補)
+}
+// 切り出した範囲に、写真どうしの間の白いすき間(縦または横にまっすぐ通る白い線)があれば、そこで分けて別々の写真にする。
+// 2枚の写真が1つの画像として貼られている図面や、となりの写真のはしが入ってしまう図面に対応する。白い余白も切り落とす
+function splitGutters(c, depth = 0){
+  const W = c.width, H = c.height; if (W < 60 || H < 60) return [c];
+  const d = c.getContext('2d').getImageData(0, 0, W, H).data;
+  const colW = new Uint32Array(W), rowW = new Uint32Array(H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = (y * W + x) * 4; if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232){ colW[x]++; rowW[y]++; } }
+  // 白い線でない部分(写真の部分)の [始まり, 終わり] の一覧
+  const segs = (arr, n, len) => { const out = []; let st = -1;
+    for (let i = 0; i <= n; i++){ const g = i === n || arr[i] / len > 0.96; if (!g && st < 0) st = i; if (g && st >= 0){ out.push([st, i]); st = -1; } }
+    return out.filter(([p, q]) => q - p >= Math.max(40, n * 0.12)); };
+  const sx = segs(colW, W, H), sy = segs(rowW, H, W);
+  if (!sx.length || !sy.length) return [c];
+  if (sx.length === 1 && sy.length === 1 && sx[0][0] === 0 && sx[0][1] === W && sy[0][0] === 0 && sy[0][1] === H) return [c];
+  const crop = (x0, x1, y0, y1) => { const t = document.createElement('canvas'); t.width = x1 - x0; t.height = y1 - y0; t.getContext('2d').drawImage(c, x0, y0, t.width, t.height, 0, 0, t.width, t.height); return t; };
+  // 縦のすき間で分けたあと、それぞれを横のすき間でも分ける(1回だけ)
+  if (sx.length > 1 || sy.length === 1){
+    const parts = sx.map(([p, q]) => crop(p, q, 0, H));
+    return depth ? parts : parts.flatMap(t => splitGutters(t, 1));
+  }
+  const parts = sy.map(([p, q]) => crop(0, W, p, q));
+  return depth ? parts : parts.flatMap(t => splitGutters(t, 1));
 }
 // 写真かどうか:白い所が多い(間取り図・地図・表)や、色の数が少ない(ロゴ・イラスト)ものは写真とみなさない
 function looksLikePhoto(c){
