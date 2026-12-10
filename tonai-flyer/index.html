@@ -1309,6 +1309,9 @@ function zuStatus(html, err = false){ const s = $('#zuStatus'); s.className = 's
 setupDrop($('#dropZu'), $('#fileZu'), files => handleZu(files[0]));
 
 // opts.keepFloorplan: 間取り図はすでに設定済み(切り出さない) / opts.quiet: 結果を表示せず文章で返す(フォルダ読み込み用)
+// PDFを開くときの設定:日本語の文字が埋め込まれたPDF(CIDフォント)は、文字の対応表(cMap)がないと文字を読めず、表示もされない
+const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+const pdfOpts = buf => ({data: new Uint8Array(buf.slice(0)), cMapUrl: PDFJS_CDN + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_CDN + 'standard_fonts/'});
 let zuRun = 0;   // 図面の読み取りの回数(チャットの結果が入ったら古い読み取りの結果は使わない)
 async function handleZu(file, opts = {}){
   if (!file) return '';
@@ -1548,7 +1551,7 @@ function bufToB64(buf){ return new Promise(res => { const r = new FileReader(); 
 async function renderPdfPages(buf){
   if (typeof pdfjsLib === 'undefined') throw new Error('PDF表示ライブラリを読み込めませんでした(インターネット接続を確認してください)');
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const pdf = await pdfjsLib.getDocument(pdfOpts(buf)).promise;
   const out = [];
   for (let i = 1; i <= Math.min(pdf.numPages, 4); i++){
     const pg = await pdf.getPage(i); const vp0 = pg.getViewport({scale:1}); const scale = 2200 / Math.max(vp0.width, vp0.height);
@@ -1561,7 +1564,7 @@ async function renderPdfPages(buf){
 /* ===== APIキーなしの簡易読み取り：PDFの文字データを位置関係から読み取る ===== */
 const z2h = s => s.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
 async function pdfTextItems(buf){
-  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const pdf = await pdfjsLib.getDocument(pdfOpts(buf)).promise;
   const out = [];
   for (let i = 1; i <= Math.min(pdf.numPages, 4); i++){
     const pg = await pdf.getPage(i); const vp = pg.getViewport({scale:1});
@@ -2179,7 +2182,7 @@ function sharpenCanvas(c, radius){
 // 図面PDFに貼られた写真の位置を調べて、1枚ずつ高い解像度で切り出す。
 // 間取り図・ロゴ・QRコード・地図・帯の飾りなど、写真でないものはできるだけ除く。
 async function extractPdfPhotos(buf, fp){
-  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+  const pdf = await pdfjsLib.getDocument(pdfOpts(buf)).promise;
   const O = pdfjsLib.OPS, out = [];
   const mul = (A, B) => [A[0]*B[0] + A[2]*B[1], A[1]*B[0] + A[3]*B[1], A[0]*B[2] + A[2]*B[3], A[1]*B[2] + A[3]*B[3], A[0]*B[4] + A[2]*B[5] + A[4], A[1]*B[4] + A[3]*B[5] + A[5]];
   for (let pn = 1; pn <= Math.min(pdf.numPages, 2); pn++){
@@ -2269,7 +2272,7 @@ async function cropFloorplan(pi, x, y, w, h){
   // PDFなら、選んだ範囲だけを高い解像度で描き直す(ページ全体の画像から切り抜くより、線や文字がくっきりする)
   if (zuPdfBuf){
     try {
-      const pdf = await pdfjsLib.getDocument({data: new Uint8Array(zuPdfBuf.slice(0))}).promise;
+      const pdf = await pdfjsLib.getDocument(pdfOpts(zuPdfBuf)).promise;
       const pg = await pdf.getPage(pi + 1); const vp0 = pg.getViewport({scale:1});
       const scale = Math.min(12, 2400 / Math.max(w * vp0.width, h * vp0.height));   // 切り出す範囲の長い辺が約2400pxになる倍率
       const vp = pg.getViewport({scale});
