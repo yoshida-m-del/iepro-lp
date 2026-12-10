@@ -170,6 +170,8 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
 .photos .one{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 .photos .one .slot{flex:1}
 .slot.adj{cursor:move;touch-action:none}
+.slot.rough{outline:3px dashed #D33;outline-offset:-3px}
+.slot.rough .rough-tag{position:absolute;left:6px;top:6px;z-index:3;background:#D33;color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;pointer-events:none}
 .slot.adj::before{content:'';position:absolute;inset:0;border:4px solid var(--accent);z-index:2;pointer-events:none}
 .slot.adj::after{content:'ドラッグで位置・ホイールで拡大';position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;pointer-events:none;z-index:2}
 .pos-box{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--ui-line);border-radius:8px}
@@ -2234,6 +2236,27 @@ function ngHits(){
   return hits;
 }
 let lastChecks = [];
+// 写真の元の大きさ(画素数)。読み込みが終わったらチェックをやり直す
+const imgSize = new Map();
+function photoSize(ph){
+  if (imgSize.has(ph.data)) return imgSize.get(ph.data);
+  imgSize.set(ph.data, null);
+  const im = new Image(); im.onload = () => { imgSize.set(ph.data, {w:im.naturalWidth, h:im.naturalHeight}); runChecks(); }; im.src = imgURL(ph.data);
+  return null;
+}
+// 写真枠ごとに、印刷したときの細かさ(dpi)を調べる。低い枠には画面上だけ赤い点線と「画質注意」を出す
+function roughSlots(){
+  const out = [];
+  pageHost.querySelectorAll('.slot[data-slot]').forEach(el => {
+    el.classList.remove('rough'); el.querySelector('.rough-tag')?.remove();
+    const i = +el.dataset.slot, ph = F.photos.find(x => x.id === F.slots[i]); if (!ph) return;
+    const sz = photoSize(ph); if (!sz || !sz.w || !el.clientWidth) return;
+    const sc = Math.max(el.clientWidth / sz.w, el.clientHeight / sz.h) * (getPos(ph.id).z || 1);   // 写真1画素がチラシ上で何pxになるか
+    const dpi = 96 / sc;
+    if (dpi < 150){ el.classList.add('rough'); el.insertAdjacentHTML('beforeend', '<span class="rough-tag">画質注意</span>'); out.push(SLOT_NAMES[i] || '写真' + (i + 1)); }
+  });
+  return out;
+}
 function runChecks(){
   const p = F.prop, s = co(), out = [];
   const add = (lv, msg, fix, tab) => out.push({lv, msg, fix, tab});
@@ -2262,6 +2285,8 @@ function runChecks(){
     else if (!nesageDiff()) add('err', '値下げ前の価格が、今の価格より高くなっていません。価格を確認してください。', null, 't4');
   } else if (['layout','area','floor','price'].some(k => isBlank(sy[k]))) add('warn', 'マンション内成約事例に未入力の項目があります。', null, 't4');
   const empty = F.style === 'simple' ? 0 : F.slots.slice(0, photoCount()).filter(x => !x || !F.photos.find(ph => ph.id === x)).length; if (empty) add('warn', `写真枠が${empty}か所空いています。`, null, 't3');
+  { const rough = F.style === 'simple' ? [] : roughSlots();
+    if (rough.length) add('warn', `画質が粗く、印刷するとぼやける写真があります(プレビューの赤い点線の枠):${rough.join('、')}。元の写真ファイルを、その枠にドラッグして差し替えてください。差し替えられないときは、小さい枠に移すか、拡大を戻すと目立ちにくくなります。`, null, 't3'); }
   if (!F.floorplan) add('warn', '間取り図が未設定です。', null, 't1');
   if (!F.copy.sub || !F.copy.main) add('warn', 'キャッチコピーが未入力です。', null, 't5');
   // 使用制限語
@@ -2363,6 +2388,7 @@ function doPrint(asPdf){
   const clone = $('#page').cloneNode(true); clone.removeAttribute('id');
   clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
   clone.querySelectorAll('.slot.adj').forEach(el => el.classList.remove('adj'));   // 調整中の枠の色は印刷しない
+  clone.querySelectorAll('.slot.rough').forEach(el => el.classList.remove('rough')); clone.querySelectorAll('.rough-tag').forEach(el => el.remove());   // 画質注意の印は印刷しない
   pa.appendChild(clone);
   if (settings.back === 'baikyaku') pa.insertAdjacentHTML('beforeend', backPageHTML());
   const old = document.title;
