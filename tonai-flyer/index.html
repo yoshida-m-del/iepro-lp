@@ -500,13 +500,14 @@ label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-wei
         <input type="file" id="fileZu" accept="application/pdf,image/*" hidden>
         <details id="chatBox" style="margin-top:8px;border:1px solid #D8E3EA;border-radius:8px;padding:8px 10px;background:#FAFCFD"><summary style="cursor:pointer;font-weight:700;color:var(--main)">Claudeのチャットで正確に読み取る(追加料金なし)</summary>
           <ol class="hint" style="margin:8px 0 6px;padding-left:20px;line-height:1.7">
+            <li>上の「販売図面をドロップ」に図面PDFを入れます(写真と間取り図を取り出します。文字の読み取りが始まりますが、待たずに次へ進んでかまいません)</li>
             <li><button id="btnChatPrompt" class="small" type="button">指示文をコピー</button> を押します</li>
             <li><a href="https://claude.ai/new" target="_blank" rel="noopener">Claudeのチャット</a>を開き、販売図面(PDF・画像)を入れて、コピーした指示文を貼り付けて送ります</li>
             <li>Claudeの返事(<code>{</code> から <code>}</code> まで)をコピーして、下の欄に貼り付けます</li>
           </ol>
           <textarea id="chatText" rows="4" placeholder="Claudeの返事をここに貼り付け"></textarea>
           <button id="btnChatApply" class="small" type="button" style="margin-top:6px">貼り付けた結果をチラシに入れる</button>
-          <p class="hint" style="margin:6px 0 0">図面はClaudeに送られます。お客様の情報の扱いは会社のルールに従ってください。間取り図は、先に販売図面をドロップしてから図面上をドラッグで切り出せます。</p>
+          <p class="hint" style="margin:6px 0 0">図面はClaudeに送られます。お客様の情報の扱いは会社のルールに従ってください。間取り図がうまく切り出せないときは、図面上をドラッグして選んでください。</p>
         </details>
         <div class="status" id="zuStatus"></div>
         <div class="pages" id="zuPages"></div>
@@ -1308,6 +1309,7 @@ function zuStatus(html, err = false){ const s = $('#zuStatus'); s.className = 's
 setupDrop($('#dropZu'), $('#fileZu'), files => handleZu(files[0]));
 
 // opts.keepFloorplan: 間取り図はすでに設定済み(切り出さない) / opts.quiet: 結果を表示せず文章で返す(フォルダ読み込み用)
+let zuRun = 0;   // 図面の読み取りの回数(チャットの結果が入ったら古い読み取りの結果は使わない)
 async function handleZu(file, opts = {}){
   if (!file) return '';
   try {
@@ -1324,12 +1326,18 @@ async function handleZu(file, opts = {}){
       block = {type:'image', source:{type:'base64', media_type:'image/jpeg', data:url.split(',')[1]}};
     } else throw new Error('PDFまたは画像ファイルを選択してください');
     zuPageIdx = 0; showZuPages();
+    const run = ++zuRun;
     if (!settings.apiKey){
+      if (zuPdfBuf && !opts.keepPhotos){
+        zuStatus('<span class="spinner"></span>図面から写真を取り出しています…');
+        const pm = await pdfPhotosToSlots(null); touch(); renderPhotoPanel(); render();
+        if (!opts.quiet) zuStatus(pm + '<br><span class="spinner"></span>続けて図面の文字を読み取ります…');
+      }
       const pItems = buf ? await pdfTextItems(buf).catch(e => { console.error(e); return []; }) : [];
       let r = pItems.length >= 5 ? parseItems(pItems) : null, how = 'pdf';
       if (filledCount(r) < 11){   // 文字データがない・足りない図面 → 無料の文字認識もして、PDFの文字データと合わせる
         how = 'ocr';
-        const prog = p => zuStatus(`<span class="spinner"></span>図面の文字を画像から読み取っています… ${Math.round(p * 100)}%(1〜2分ほどかかります。初回は準備に少し時間がかかります)`);
+        const prog = p => run === zuRun && zuStatus(`<span class="spinner"></span>図面の文字を画像から読み取っています… ${Math.round(p * 100)}%(1〜2分ほどかかります。初回は準備に少し時間がかかります)`);
         prog(0);
         // 2回読む:①そのままの画像 ②白抜き文字を反転・写真を消した画像。①を優先し、①で読めなかった項目を②で補う
         const o1 = await ocrItems(zuPages[0], p => prog(p * 0.5), undefined, false).catch(e => { console.error(e); return []; });
@@ -1343,12 +1351,13 @@ async function handleZu(file, opts = {}){
         // フォルダ名から入れたマンション名・部屋番号のほうが確実なので、そちらを残す
         if (r && !isBlank(F.prop.mansion)) { r.mansion_name = F.prop.mansion; if (!isBlank(F.prop.room)) r.room_number = F.prop.room; }
       }
+      if (run !== zuRun) return '';   // 読み取り中にClaudeのチャットの結果が入れられたら、そちらを優先する
       if (r){
         const msg = await applyExtraction(r, {...opts, local:how});
         if (!opts.quiet) zuStatus(msg);
         return msg;
       }
-      const m = '図面の文字を読み取れませんでした。物件情報は②物件タブで入力してください。';
+      const m = '図面の文字を読み取れませんでした。物件情報は②物件タブで入力してください。' + (zuPhotosDone === zuPdfBuf && zuPdfBuf ? '<br>' + zuPhotosMsg : '');
       if (opts.quiet) return m;
       zuStatus('図面を表示しました。' + m + '間取り図は下の図面上をドラッグして手動で切り出せます。', true); return m;
     }
@@ -2035,23 +2044,34 @@ async function applyExtraction(r, opts = {}){
   // 図面PDFに貼られた写真を取り出して、空いている写真枠に入れる(フォルダに写真があるときはそちらを使う)
   let phMsg = '';
   if (zuPdfBuf && !opts.keepPhotos){
-    try {
-      const got = await extractPdfPhotos(zuPdfBuf, fp && fp.found && !opts.keepFloorplan ? fp : null);
-      if (got.length){
-        const oldIds = new Set(F.photos.filter(x => x.fromPdf).map(x => x.id));   // 前に図面から入れた写真は入れ替える
-        F.photos = F.photos.filter(x => !x.fromPdf); F.slots = F.slots.map(id => oldIds.has(id) ? null : id);
-        const added = got.map((g, i) => ({id:uid(), data:g.data, name:'図面の写真' + (i + 1), w:g.w, h:g.h, fromPdf:true}));
-        F.photos.push(...added);
-        const free = added.slice(), open = i => !F.slots[i] || !F.photos.find(x => x.id === F.slots[i]);
-        if (open(0)){ const k = free.findIndex(x => x.w >= x.h); if (k >= 0) F.slots[0] = free.splice(k, 1)[0].id; }
-        for (let i = 0; i < F.slots.length && free.length; i++) if (open(i)) F.slots[i] = free.shift().id;
-        phMsg = `図面から写真を${added.length}枚取り出して、写真枠に入れました(入れ替えは③写真タブで)。`;
-      } else phMsg = '図面の中に、チラシに使えそうな写真は見つかりませんでした。';
-    } catch(e){ console.error(e); }
-  }
+    const fpUse = fp && fp.found && !opts.keepFloorplan ? fp : null;
+    // 間取り図の位置がわからないときは、図面を入れた直後に取り出した写真をそのまま使う
+    phMsg = !fpUse && zuPhotosDone === zuPdfBuf ? zuPhotosMsg : await pdfPhotosToSlots(fpUse);
+  } else if (opts.chat && !zuPdfBuf) phMsg = '<span style="color:#7A5B00">写真と間取り図は入っていません。上の「販売図面をドロップ」にも同じ図面PDFを入れると、図面から写真と間取り図を取り出せます。</span>';
   if (!F.copy.sub) { F.copyOptions = genCopyLocal(); F.copy.sub = F.copyOptions[0].sub; F.copy.subTail = F.copyOptions[0].subTail || ''; F.copy.main = F.copyOptions[0].main; renderCopyOpts(); }
   touch(); syncInputs(); renderPhotoPanel(); render();
   return `<b>読み取り完了</b>${opts.chat ? '(Claudeのチャットの結果を入れました)' : opts.local === 'pdf' ? '(図面PDFの文字から読み取りました)' : opts.local === 'ocr' ? '<br><span style="color:#7A5B00">画像の文字認識で読み取りました。読み間違いが起きやすいので、特に数字(価格・面積・管理費)は必ず図面と見比べてください。より正確にしたいときは、上の「Claudeのチャットで正確に読み取る」を使ってください。</span>' : ''}<br>反映:${got.join('、') || 'なし'}<br>${miss.length ? `<span style="color:#7A5B00">読み取れなかった項目(②物件タブで黄色表示):${miss.join('、')}</span><br>` : ''}${fpMsg}<br>${phMsg ? phMsg + '<br>' : ''}内容を必ず図面と照らし合わせて確認してください。`;
+}
+
+// 図面PDFに貼られた写真を取り出して、空いている写真枠に入れる(前に図面から入れた写真は入れ替える)
+let zuPhotosDone = null, zuPhotosMsg = '';
+async function pdfPhotosToSlots(fp){
+  const buf = zuPdfBuf; if (!buf) return '';
+  try {
+    const got = await extractPdfPhotos(buf, fp);
+    let msg;
+    if (got.length){
+      const oldIds = new Set(F.photos.filter(x => x.fromPdf).map(x => x.id));
+      F.photos = F.photos.filter(x => !x.fromPdf); F.slots = F.slots.map(id => oldIds.has(id) ? null : id);
+      const added = got.map((g, i) => ({id:uid(), data:g.data, name:'図面の写真' + (i + 1), w:g.w, h:g.h, fromPdf:true}));
+      F.photos.push(...added);
+      const free = added.slice(), open = i => !F.slots[i] || !F.photos.find(x => x.id === F.slots[i]);
+      if (open(0)){ const k = free.findIndex(x => x.w >= x.h); if (k >= 0) F.slots[0] = free.splice(k, 1)[0].id; }
+      for (let i = 0; i < F.slots.length && free.length; i++) if (open(i)) F.slots[i] = free.shift().id;
+      msg = `図面から写真を${added.length}枚取り出して、写真枠に入れました(入れ替えは③写真タブで)。`;
+    } else msg = '図面の中に、チラシに使えそうな写真は見つかりませんでした。';
+    zuPhotosDone = buf; zuPhotosMsg = msg; return msg;
+  } catch(e){ console.error(e); return '<span style="color:#7A5B00">図面から写真を取り出せませんでした。写真は③写真タブで入れてください。</span>'; }
 }
 
 /* ===== Claudeのチャットで読み取った結果を貼り付ける(APIキーなし・追加料金なし) ===== */
@@ -2113,7 +2133,8 @@ function parseChatResult(text){
 $('#btnChatApply').addEventListener('click', async () => {
   try {
     const r = parseChatResult($('#chatText').value);
-    zuStatus(await applyExtraction(r, {chat:true, keepPhotos:true}));
+    zuRun++;   // 読み取り中の文字認識の結果で上書きしない
+    zuStatus(await applyExtraction(r, {chat:true, keepPhotos:F.photos.some(x => !x.fromPdf)}));
     $('#chatText').value = '';
   } catch(e){ console.error(e); zuStatus(esc(e.message || e), true); }
 });
