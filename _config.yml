@@ -1,4 +1,4 @@
-# GitHub Pages の設定：公開サイトには LP（index.html と images）だけを出す
+# GitHub Pages の設定：公開サイトには LP（index.html と images）と、社内で使うツール(棟内チラシ作成アプリ・フォーム)を出す
 exclude:
   - patterns
   - gas
@@ -6,5 +6,4 @@ exclude:
   - README.md
   - instagram
   - flyer
-  - tonai-flyer
   - tonai-form/README.md
